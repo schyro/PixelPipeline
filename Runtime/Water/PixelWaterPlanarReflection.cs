@@ -26,9 +26,14 @@ namespace PixelPipeline.Runtime
         private static readonly int ReflectionEnabledId = Shader.PropertyToID("_PixelWaterReflectionOn");
         private static readonly HashSet<Camera> ReflectionCameras = new();
 
+        // The reflection is one global texture, so one surface at a time provides it.
+        private static PixelWaterPlanarReflection _owner;
+
         private Camera _reflectionCamera;
         private UniversalAdditionalCameraData _reflectionCameraData;
         private RenderTexture _reflectionTexture;
+
+        internal bool IsBlockedByAnother { get; private set; }
 
         /// <summary>Lets the pixel post-processing stack skip the mirrored camera.</summary>
         internal static bool IsReflectionCamera(Camera camera)
@@ -56,6 +61,9 @@ namespace PixelPipeline.Runtime
                 Disable();
                 return;
             }
+
+            if (!TryOwnReflection())
+                return;
 
             PixelWaterSettings water = settings.Water;
             Vector2Int internalResolution = settings.GetInternalResolution(source.aspect);
@@ -139,9 +147,40 @@ namespace PixelPipeline.Runtime
             Shader.SetGlobalFloat(ReflectionEnabledId, 1f);
         }
 
+        // The first surface able to draw a reflection keeps it until it no longer can.
+        private bool TryOwnReflection()
+        {
+            if (_owner == null)
+                _owner = this;
+
+            if (_owner == this)
+            {
+                IsBlockedByAnother = false;
+                return true;
+            }
+
+            if (!IsBlockedByAnother)
+            {
+                IsBlockedByAnother = true;
+                Debug.LogWarning(
+                    $"[PixelPipeline] '{_owner.name}' already provides the water reflection, so the one on '{name}' is " +
+                    "not drawn. There is one reflection at a time and every water material shows it, which is right " +
+                    "for surfaces at the same height. Remove this component, or disable the other one.",
+                    this);
+            }
+
+            return false;
+        }
+
         private void Disable()
         {
-            Shader.SetGlobalFloat(ReflectionEnabledId, 0f);
+            IsBlockedByAnother = false;
+            if (_owner == this)
+            {
+                _owner = null;
+                Shader.SetGlobalFloat(ReflectionEnabledId, 0f);
+            }
+
             ReleaseResources();
         }
 
