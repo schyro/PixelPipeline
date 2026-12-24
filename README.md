@@ -70,13 +70,13 @@ supported.
 
 ## Setup
 
-1. Create a settings asset with **Assets > Create > Rendering > Pixel Pipeline Settings**.
-2. Select your URP renderer asset and set **Rendering Path** to **Deferred+**.
-3. Add **Pixel Renderer Feature** to the renderer and assign the settings asset to it.
-4. Run **Tools > Pixel Pipeline > Configure Renderers**.
+Run **Tools > Pixel Pipeline > Set Up Project**. The Game view now renders as pixel art.
 
-The Game view now renders as pixel art. Everything else is set in
-**Tools > Pixel Pipeline > Settings Window**, with live previews and undo.
+It adds the **Pixel Renderer Feature** to your URP renderer, creates and assigns a settings asset, and
+sets the URP options the package needs. The **Setup** page that opens shows the state of each step,
+and you can undo the changes.
+
+Everything else is set in **Tools > Pixel Pipeline > Settings Window**, with live previews and undo.
 
 > [!IMPORTANT]
 > Do not leave the settings slot of the renderer feature empty. Without a settings asset the
@@ -87,18 +87,10 @@ The rest is optional. Open what you need:
 <details>
 <summary><b>Day, night and weather</b></summary>
 
-1. Add `PixelEnvironmentController` to an empty GameObject. Assign the settings asset, the sun light,
-   the camera and, if you have one, a moon light.
-2. Open the settings window and assign these assets from the package:
-
-   | Page | Assign |
-   | :-- | :-- |
-   | Clouds | `Textures/CloudNoise` |
-   | Rain | `Materials/MAT_PixelRain` and `Materials/MAT_RainSplash` |
-   | Wind Streaks | `Materials/MAT_WindStreaks` |
-
-3. Add `PixelRainRenderer` and `PixelWindStreakRenderer` to the same GameObject and assign the
-   controller to each.
+1. Add `PixelEnvironmentController` to an empty GameObject. It finds the settings asset, the sun light
+   and the camera. For a moon, assign a second directional light, or name it "Moon" beforehand.
+2. Set the camera's **Background Type** to **Solid Color** so the sky colour follows the time of day.
+3. Add `PixelRainRenderer` and `PixelWindStreakRenderer` to the same GameObject.
 
 </details>
 
@@ -106,8 +98,7 @@ The rest is optional. Open what you need:
 <summary><b>Water</b></summary>
 
 1. Create a material with the `PixelPipeline/Water` shader and put it on a flat, subdivided mesh.
-2. On the URP asset, turn on **Opaque Texture** and set **Opaque Downsampling** to **None**.
-3. Set the colours, foam, glints and waves on the **Water** page.
+2. Set the colours, foam, glints and waves on the **Water** page.
 
 </details>
 
@@ -115,8 +106,7 @@ The rest is optional. Open what you need:
 <summary><b>Grass</b></summary>
 
 1. Give the ground a collider. Grass is placed by casting rays down onto it.
-2. Add `GrassSpawner` to an empty GameObject. Assign Unity's built-in **Quad** to **Grass Mesh** and
-   `MAT_Grass` to **Grass Material**.
+2. Add `GrassSpawner` to an empty GameObject.
 3. Set **Terrain Layer** to the ground's layer and size **Spawn Area** so that the box contains the
    ground, in height too.
 4. Set **Grass Count** and the blade size under **Scale**, then press Play.
@@ -131,7 +121,7 @@ its colours to the grass.
 <summary><b>Tree foliage</b></summary>
 
 1. Create an empty GameObject where the crown should be and add `PixelFoliageCanopy`.
-2. Assign `MAT_Foliage` to its MeshRenderer and scale the GameObject to size the crown.
+2. Scale the GameObject to size the crown.
 3. Set **Card Count** and **Card Size** for how dense and how large the leaves are.
 4. For your own crown shape, assign a closed mesh with Read/Write enabled to **Canopy Shape**.
 

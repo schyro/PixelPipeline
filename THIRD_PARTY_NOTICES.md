@@ -1,30 +1,16 @@
 # Third Party Notices
 
-Pixel Pipeline is released under the [MIT license](LICENSE). It also contains material from the
-project below, which stays under its own license.
+Pixel Pipeline is released under the [MIT license](LICENSE). Version 0.1.0 and earlier revisions in
+this repository's history also contain material from the project below, which stays under its own
+license.
 
 ## Unity Isometric Pixel Art Pipeline
 
 - Source: https://github.com/bababuyyy/unity-isometric-pixel-pipeline
 - License: MIT
 
-Shaders that contain code from this project, with changes:
-
-- `Shaders/Grass/GrassBlade.shader`
-- `Shaders/Grass/GrassBladeCommon.hlsl`
-
-Smaller parts of other shaders and scripts in this package may also derive from it.
-
-Textures included unchanged:
-
-- `Textures/Albedo2Noise.png`
-- `Textures/Albedo3Noise.png`
-- `Textures/CloudNoise.png`
-- `Textures/CloudNoise2.png`
-- `Textures/WindNoise.png`
-- `Textures/accentleaf.png`
-- `Textures/foliage_sprite.png`
-- `Textures/grassleaf.png`
+That material was grass shader code, eight textures, and smaller parts of other shaders and scripts.
+It has since been replaced: the shaders and scripts were rewritten and the textures were made anew.
 
 ```text
 MIT License

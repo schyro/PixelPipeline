@@ -41,19 +41,30 @@ Every renderer that carries `PixelRendererFeature` reads the `PixelPipelineSetti
 to it. The asset is project data, so it lives in your `Assets` folder; the package only ships the
 shaders, textures, and default materials it points at.
 
-Run `Tools > Pixel Pipeline > Configure Renderers` after adding the feature to a new renderer. It:
+`Tools > Pixel Pipeline > Set Up Project` puts everything below in place and opens the **Setup** page
+of the settings window, which lists each item with its own **Fix** button. It looks at the default
+pipeline asset and the one of every quality level, so changing the quality level does not turn the
+pixel look off. The checks are:
 
-- assigns the shader references a player build needs,
-- adds URP's **Screen Space Shadows** feature, which the pixel shadows depend on (see
-  [Pixel shadows](#pixel-shadows)),
-- raises the shadow map resolution of every pipeline asset that uses the pixel renderer to at
-  least 2048.
+- **Pixel Renderer Feature** and **Settings asset** — the feature is on the renderer and has a
+  settings asset. The first one in the project is used, or a new one is created in `Assets/Settings`
+  (`Assets` when there is no such folder).
+- **Shaders for builds** — the shader references a player build needs.
+- **Screen Space Shadows** — URP's feature, which the pixel shadows depend on (see
+  [Pixel shadows](#pixel-shadows)).
+- **Rendering Path** — **Deferred+** or **Deferred**, for banded lighting (see
+  [Banded lighting](#banded-lighting)).
+- **Opaque Texture** — on, with **Opaque Downsampling** at None, for water refraction.
+- **Shadow Resolution** — at least 2048 for the main light.
+- **Effect assets** — the cloud noise and the rain and wind streak materials.
 
-URP asset requirements:
+Fixes can be undone, except that a settings asset created on the way stays in the project. When a
+player is built, missing shader references and the Screen Space Shadows feature are added to every
+renderer that carries the feature, so a build has the same look as the editor.
 
-- **Rendering Path**: **Deferred+** for banded lighting (see [Banded lighting](#banded-lighting)).
-- **Main light shadows**: hard.
-- **Opaque Texture** on with **Opaque Downsampling** at None, for water refraction.
+New components find what they need in the scene when they are added: the settings asset the renderer
+uses, the environment controller, the camera, and the lights. A directional light counts as the moon
+only if its name contains "moon". If something is still missing, the component's Inspector says so.
 
 ### Settings window
 
@@ -102,14 +113,12 @@ line where depth jumps, and a bright **crease** line on inner edges where the no
 - **Line Alpha** — opacity of the silhouette line.
 - **Crease Brighten** — how much brighter than the surface a crease line is.
 - **Crease Alpha** — opacity of the crease line.
-- **Kernel Radius** — distance to the neighbouring samples, in internal pixels. Larger values give
-  thicker lines.
-- **Depth Threshold** — depth difference that counts as a silhouette.
-- **Grazing Angle Start** / **Grazing Depth Scale** — raise the depth threshold on surfaces seen
-  at a grazing angle, which keeps flat floors from filling with lines. The first is where the
-  correction starts, the second how strong it gets.
-- **Crease Depth Low** / **High** and **Crease Normal Low** / **High** — the depth and normal
-  difference ranges over which a crease line fades in.
+- **Line Width** — how far a line reaches, in internal pixels, 1 to 4.
+- **Depth Threshold** — how far one surface has to lie behind another, in metres, before a dark line
+  separates them. Depth that comes from a surface merely sloping away is worked out from its normal
+  and does not count, which keeps flat floors free of lines at any camera angle.
+- **Crease Normal Low** / **High** — how sharply a surface has to bend for a crease line to start,
+  and to be at full strength.
 
 Grass writes an outline-exclusion marker into DepthNormals, so it can hide geometry behind it
 without gaining an outline of its own. Foliage does the same with **Exclude From Outline** on its
@@ -191,7 +200,7 @@ screen-space shadow, so the feature switches them back to the ordinary shadow-ma
 the transparent pass, exactly as URP's own feature does.
 
 URP strips the `_MAIN_LIGHT_SHADOWS_SCREEN` variants from a player build unless an active **Screen
-Space Shadows** renderer feature is present. That is why `Configure Renderers` adds it; its own
+Space Shadows** renderer feature is present. That is why project setup adds it; its own
 result is overwritten by the pixel pass, and the extra full-screen R8 pass costs next to nothing.
 
 Shadow map resolution and **Shadow Distance** on the URP asset still decide how fine the outline
@@ -266,21 +275,17 @@ terrain, and grass aligned. It works on standard URP Lit and Shader Graph materi
 
 - **Enabled** — turns cloud shadows on or off. Off also disables god rays, which depend on them,
   and the cloud-shadow texture is not created.
-- **Noise** — the cloud noise texture. Assign `Textures/CloudNoise`. Without it there are no cloud
+- **Noise** — the cloud noise texture, `Textures/CloudNoise` in a new settings asset. Without it there are no cloud
   shadows.
 - **Scale** — size of the cloud pattern in world space.
 - **World Height** — the height the clouds are projected from.
 - **Speed** — how fast the clouds move along the wind.
-- **Threshold**, **Contrast**, **Power** — shape the noise into cloud masses: how much of it counts
-  as cloud, how hard the edges are, and how the density falls off.
-- **Coverage Influence** — how strongly the weather's cloud coverage shifts the threshold. Sunny
-  raises the effective threshold, Cloudy fills the mask, and Rain fills it further, all without
-  replacing the noise itself.
+- **Clear Coverage** / **Overcast Coverage** — the weather's cloud coverage up to which the sky stays
+  clear, and from which it is closed. Between the two, the covered share of the ground grows evenly.
+- **Edge Softness** — how gradually a cloud's shadow fades in from its edge. Low values cut hard
+  shapes.
 - **Projection Direction** — the direction the shadows are cast along.
-- **Divergence Angle** — the noise is sampled twice, scrolling this many degrees to either side of
-  the wind direction, so the clouds change shape as they move.
 - **Shadow Strength** — how dark the cloud shadow is.
-- **Shadow Minimum** — the least light the densest cloud lets through.
 - **Shadow Steps** — flattens the cloud shadow into this many brightness bands. Zero keeps a
   smooth gradient.
 
@@ -431,11 +436,11 @@ it.
 
 Add `PixelWaterShoreline` to the water surface for the shore foam to work properly. It bakes the
 horizontal distance to the shore, so the foam has the same width on every bank and around every
-rock whatever the camera angle. The shore is taken from the visible meshes where they cross the
-water plane; colliders are not needed, and overlapping solids such as a rock sunk into a ledge are
-handled.
+rock whatever the camera angle. The shore is taken from the visible meshes and Unity terrains where
+they cross the water plane; colliders are not needed, and overlapping solids such as a rock sunk into
+a ledge are handled.
 
-Meshes on the water's own layer are ignored, so put the water on a layer of its own (Unity's
+Whatever is on the water's own layer is ignored, so put the water on a layer of its own (Unity's
 built-in **Water** layer will do) and set **Shore Layers** to the layers of the ground and rocks.
 Leave out anything that lies under the surface, such as plants and fish: open or thin meshes there
 can be taken for land and get foam in the middle of the pond.
@@ -465,9 +470,10 @@ that shares its layer is missing from the reflection.
   low-resolution target instead of being downsampled and upscaled a second time.
 - In the editor the reflection is built for the game camera, so it will not line up in the Scene
   view.
-- The reflection is published as a single global, so there is one reflecting plane per scene. Extra
-  water surfaces at other heights still render, but they would reuse that plane's reflection, so
-  turn their material's `Reflection Scale` down to 0.
+- The reflection is published as a single global, so there is one reflecting plane per scene. The
+  first component able to draw it does; any other waits and logs a warning. Extra water surfaces at
+  the same height share the reflection without a component of their own. For surfaces at other
+  heights it is wrong, so turn their material's `Reflection Scale` down to 0.
 
 ### Render order
 
@@ -478,8 +484,8 @@ they draw over the surface.
 
 ## Grass
 
-`GrassSpawner` draws GPU-instanced billboard grass with `Materials/MAT_Grass`
-(`PixelPipeline/GrassBlade`).
+`GrassSpawner` draws GPU-instanced billboard tufts with `Materials/MAT_Grass`
+(`PixelPipeline/GrassBlade`). A new component already has the quad and the material assigned.
 
 Component:
 
@@ -489,8 +495,8 @@ Component:
   from the top of the box, over the box's height, onto colliders on **Terrain Layer**, so the box
   has to contain the ground vertically as well. **Random Seed** makes placement deterministic.
   **Attempts Per Blade** multiplied by **Grass Count** is the total number of rays tried; rays that
-  miss place nothing, so fewer blades than **Grass Count** can come out. **Spatial Tile Size** is the size of the tiles blades are batched into, which is what
-  lets whole patches be frustum culled.
+  miss place nothing, so fewer blades than **Grass Count** can come out. **Spatial Tile Size** is the
+  size of the tiles blades are batched into, which is what lets whole patches be frustum culled.
 - **Scale** — **Blade Width** and the **Minimum**/**Maximum Height** range.
 
 Use **Regenerate Grass** from the component's context menu after changing placement values while
@@ -498,19 +504,22 @@ the game is running.
 
 Material:
 
-- **Base Color**, **Color 2**, and **Color 3** with their noise textures, scales, and thresholds —
-  patch colours laid out by world-space noise.
-- **Accent 1** / **Accent 2** — occasional blades drawn with a different sprite, each with its own
-  colour, frequency, height offset, and scale.
-- **Cuts**, **Steepness**, **Wrap** — the light bands on the grass.
-- **Wind Noise** settings and **Wind Sway Angle** — how the shared wind moves the blades.
-- **Fake Perspective Scale** — how much the sprite is squeezed towards its tip as the wind passes,
-  which reads as the blade bending towards or away from the camera.
-- **Use Dither** / **Dither Strength** — dithering between tones.
+- **Sprite Sheet** — cells side by side: first the grass tufts, **Tuft Sprites** of them, then the
+  two details. **Alpha Cutoff** trims their edges.
+- **Base Color**, **Patch 1** and **Patch 2** — world-space colour patches, each with a colour, a size
+  in metres, and the share of the ground it covers. **Shade Variation** makes single tufts lighter or
+  darker.
+- **Detail 1** / **Detail 2** — occasional weeds and blossoms, each with a colour, the share of tufts
+  it replaces, and a height.
+- **Light Bands** — brightness steps on the grass; 0 uses as many as the ground. **Band Scatter**
+  breaks the line between two bands up from tuft to tuft.
+- **Gust Size** and **Gust Speed** — the gusts that cross the meadow along the shared wind. **Wind
+  Lean** is how far a tuft bends in one, **Flutter** its small constant movement.
 
-`Materials/MAT_GrassTerrain` is for the ground under the grass. It uses the same world-space noise
-textures, scales, and thresholds as `MAT_Grass`, so the ground carries the same colour patches. Its
-Base Color, Patch Color 2, and Patch Color 3 are edited independently.
+Every tuft has a single colour and brightness, taken from the ground it stands on.
+
+`Materials/MAT_GrassTerrain` is for the ground under the grass. It has the same patch properties as
+`MAT_Grass`; keep the sizes and amounts equal and the ground carries the same patches.
 
 ## Tree foliage
 
@@ -548,10 +557,10 @@ Material:
 
 - **Leaf Sprite**, **Alpha Cutoff**, **Card Size Scale**, **Card Rotation Jitter**, and **Sprite
   Shading Detail** — the look of a single card.
-- **Base Color**, **Patch Color 2**, **Patch Color 3** with their noise settings, and **Per-Card
-  Variation** — colour.
-- **Light Bands**, **Wrap**, **Steepness**, **Inner Darkness** — lighting.
-- **Wind Sway**, **Flutter Strength**, **Flutter Speed**, and the wind noise settings — motion.
+- **Base Color**, **Patch 1**, **Patch 2**, and **Per-Card Variation** — colour, with the same patches
+  as the grass.
+- **Light Bands**, **Wrap**, **Light Gain**, **Inner Darkness** — lighting.
+- **Gust Size**, **Gust Speed**, **Wind Sway**, **Flutter Strength**, and **Flutter Speed** — motion.
 - **Exclude From Outline** — writes the same outline marker as the grass.
 
 The mesh is regenerated on load and never written into the scene. Component values rebuild it on
@@ -569,8 +578,11 @@ For an orthographic isometric camera:
 Camera input uses Unity's Input System: hold the right mouse button and drag to orbit, then use the
 mouse wheel to zoom. Both controls can be disabled independently on the component.
 
-The renderer reads the camera-specific pan offset directly from the controller; it does not use a
-shared global offset, so unrelated cameras do not inherit stale camera state.
+The rig moves the camera onto a grid of whole internal pixels that is fixed to the world, so still
+scenery covers the same pixels in every frame. What the snap took away is handed to the upscale, which
+shifts the picture by that fraction, so it glides instead of stepping. The offset is kept per camera.
+
+Without a follow target the rig stays wherever your own script or animation moves it.
 
 ## Demo scene
 

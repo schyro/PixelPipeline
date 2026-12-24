@@ -44,21 +44,21 @@
   </nav>
   <article>
 
-<p class="lead">Start with the Console: a missing shader or settings asset is reported there with the <code>[PixelPipeline]</code> prefix.</p>
+<p class="lead">Start with the Console: a missing shader or settings asset is reported there with the <code>[PixelPipeline]</code> prefix. Then open the <strong>Setup</strong> page in <strong>Tools &gt; Pixel Pipeline &gt; Settings Window</strong>: it lists what the project is missing and can fix it.</p>
 
 <h2 id="no-water">Water is invisible, or nothing looks pixelated</h2>
-<p>The Pixel Renderer Feature most likely has no settings asset. This happens when the asset was deleted or moved without its <code>.meta</code> file. Select the renderer your URP asset uses and assign a Pixel Pipeline Settings asset to the feature.</p>
+<p>The Pixel Renderer Feature most likely has no settings asset. This happens when the asset was deleted or moved without its <code>.meta</code> file. Fix <strong>Settings asset</strong> on the Setup page, or assign one to the feature yourself.</p>
 <p>If only the water is wrong, check that <strong>Opaque Texture</strong> is on in the URP asset.</p>
 
 <h2 id="no-bands">Lighting is smooth instead of banded</h2>
-<p>Set the renderer's <strong>Rendering Path</strong> to <strong>Deferred+</strong> and check that <strong>Enable Light Bands</strong> is on. Projects can have a different URP asset per quality level, so make sure you are editing the active one.</p>
+<p>Set the renderer's <strong>Rendering Path</strong> to <strong>Deferred+</strong> and check that <strong>Enable Light Bands</strong> is on. Projects can have a different URP asset per quality level; the Setup page checks all of them.</p>
 
 <h2 id="build">It works in the editor but not in a build</h2>
-<p>Run <strong>Tools &gt; Pixel Pipeline &gt; Configure Renderers</strong> and build again. The editor can find shaders by name, but a build only includes the ones the feature refers to.</p>
+<p>Missing shader references are added when you build. If the look is still missing, the renderer in the build has no settings asset, or a quality level uses a URP asset without the feature. The Setup page shows both.</p>
 
 <h2 id="no-weather">No clouds, light shafts or wind streaks</h2>
 <ul>
-  <li>Cloud shadows need <code>CloudNoise</code> on the Clouds page.</li>
+  <li>Cloud shadows need a noise texture on the Clouds page. New settings assets have one.</li>
   <li>God rays need cloud shadows, the sun above <strong>Minimum Sun Height</strong>, and gaps in the clouds. A clear sky has few or none.</li>
   <li>Wind streaks need <code>PixelWindStreakRenderer</code>, their material, and enough wind strength.</li>
 </ul>

@@ -50,7 +50,7 @@
 <p>Cameras with a camera stack are drawn at screen resolution and sampled down instead. That looks similar but costs more.</p>
 
 <h2 id="outlines">Outlines</h2>
-<p>A dark line marks silhouettes, where depth jumps, and a bright line marks creases, where a surface turns. <strong>Line Darken</strong> and <strong>Crease Brighten</strong> set their strength. If flat floors fill with lines, raise <strong>Grazing Depth Scale</strong>. Grass leaves itself out of the outlines, and foliage can do the same with <strong>Exclude From Outline</strong> on its material.</p>
+<p>A dark line marks silhouettes, where depth jumps, and a bright line marks creases, where a surface turns. <strong>Line Darken</strong> and <strong>Crease Brighten</strong> set their strength. <strong>Line Width</strong> makes both thicker, and <strong>Depth Threshold</strong> sets how far apart two surfaces must be to get a line. Grass leaves itself out of the outlines, and foliage can do the same with <strong>Exclude From Outline</strong> on its material.</p>
 <figure>
   <img id="outline-view" src="images/outline-on.webp" alt="Cabin and trees with outlines" width="960" height="540">
   <div class="picker" data-for="outline-view" role="group" aria-label="Outlines">
@@ -86,7 +86,7 @@
 <h2 id="grass">Grass</h2>
 <ol>
   <li>Give the ground a collider. Blades are placed by casting rays down onto it.</li>
-  <li>Add <code>GrassSpawner</code> to an empty GameObject. Assign Unity's built-in <strong>Quad</strong> to <strong>Grass Mesh</strong> and <code>MAT_Grass</code> to <strong>Grass Material</strong>.</li>
+  <li>Add <code>GrassSpawner</code> to an empty GameObject.</li>
   <li>Set <strong>Terrain Layer</strong> to the ground's layer and size <strong>Spawn Area</strong> so the box contains the ground, in height too.</li>
   <li>Set <strong>Grass Count</strong> and the blade size, then press Play. Grass is generated at runtime.</li>
 </ol>
@@ -99,7 +99,7 @@
 <h2 id="foliage">Tree foliage</h2>
 <ol>
   <li>Create an empty GameObject where the tree crown should be and add <code>PixelFoliageCanopy</code>.</li>
-  <li>Assign <code>MAT_Foliage</code> to its MeshRenderer and scale the object to size the crown.</li>
+  <li>Scale the object to size the crown.</li>
   <li>Optionally assign a closed, readable mesh as <strong>Canopy Shape</strong>. Adjust <strong>Card Count</strong> and <strong>Card Size</strong> for density.</li>
 </ol>
 <figure><img src="images/foliage.webp" alt="Tree with a crown of leaf cards beside low-poly trees" width="960" height="540" loading="lazy"><figcaption>The middle tree has a foliage canopy around its low-poly crown.</figcaption></figure>
@@ -108,7 +108,6 @@
 <h2 id="water">Water</h2>
 <ol>
   <li>Create a material with the <code>PixelPipeline/Water</code> shader and put it on a flat, subdivided mesh.</li>
-  <li>Turn on <strong>Opaque Texture</strong> on the URP asset, with <strong>Opaque Downsampling</strong> at None.</li>
   <li>Set the colours, foam, glints and waves on the Water page. All water in the scene shares them.</li>
 </ol>
 <figure class="clip" data-name="the water clip">
@@ -116,9 +115,9 @@
   <figcaption>Depth bands, shore foam and surface lines on the demo pond.</figcaption>
 </figure>
 <h3>Even foam on every shore</h3>
-<p>Without extra setup, foam is estimated from depth and mostly follows banks that face the camera. For foam of equal width everywhere, put the water on its own layer, add <code>PixelWaterShoreline</code> to it, and set <strong>Shore Layers</strong> to the layers of the ground and rocks. Leave out underwater plants and fish, or foam can appear around them.</p>
+<p>Without extra setup, foam is estimated from depth and mostly follows banks that face the camera. For foam of equal width everywhere, put the water on its own layer, add <code>PixelWaterShoreline</code> to it, and set <strong>Shore Layers</strong> to the layers of the ground and rocks. Meshes and Unity terrains both count. Leave out underwater plants and fish, or foam can appear around them.</p>
 <h3>Reflections</h3>
-<p>Add <code>PixelWaterPlanarReflection</code> to the water and assign the settings asset. It renders the scene a second time, and it skips the water's own layer, so the water needs a layer of its own here as well. A scene can have one reflecting water height.</p>
+<p>Add <code>PixelWaterPlanarReflection</code> to the water. It renders the scene a second time, and it skips the water's own layer, so the water needs a layer of its own here as well. A scene can have one reflecting water height.</p>
 
 <h2 id="camera">Isometric camera</h2>
 <ol>

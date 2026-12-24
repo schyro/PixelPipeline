@@ -47,28 +47,24 @@
 <p>URP and the Input System are installed with it.</p>
 
 <h2 id="renderer">Set up the renderer</h2>
-<ol>
-  <li>Create a settings asset with <strong>Assets &gt; Create &gt; Rendering &gt; Pixel Pipeline Settings</strong>.</li>
-  <li>Select your URP renderer asset and set <strong>Rendering Path</strong> to <strong>Deferred+</strong>.</li>
-  <li>Add <strong>Pixel Renderer Feature</strong> to the renderer and assign the settings asset to it.</li>
-  <li>Run <strong>Tools &gt; Pixel Pipeline &gt; Configure Renderers</strong>. It assigns the shaders a build needs, adds URP's Screen Space Shadows feature, and raises the shadow map to at least 2048.</li>
-  <li>On the URP asset, turn on <strong>Opaque Texture</strong> with <strong>Opaque Downsampling</strong> at None if you use water.</li>
-</ol>
+<p>Run <strong>Tools &gt; Pixel Pipeline &gt; Set Up Project</strong>. It does the following on every quality level, and you can undo it:</p>
+<ul>
+  <li>adds the <strong>Pixel Renderer Feature</strong> to your URP renderer, with a settings asset</li>
+  <li>sets the renderer's <strong>Rendering Path</strong> to <strong>Deferred+</strong></li>
+  <li>turns on <strong>Opaque Texture</strong> at full size, which water needs</li>
+  <li>adds URP's Screen Space Shadows feature and raises the shadow map to at least 2048</li>
+</ul>
+<p>The <strong>Setup</strong> page that opens shows the state of each step, with a <strong>Fix</strong> button next to anything that is missing.</p>
 <p>The Game view now renders as pixel art. To see it in the Scene view as well, turn on <strong>Render Scene View</strong> on the Resolution page.</p>
 <div class="note"><p><strong>Do not leave the settings slot empty.</strong> Without an asset the feature does nothing, and water becomes fully transparent.</p></div>
 
 <h2 id="environment">Add day, night and weather</h2>
 <ol>
-  <li>Add <code>PixelEnvironmentController</code> to an empty GameObject. Assign the same settings asset the renderer uses, the sun light, the camera, and optionally a moon light.</li>
-  <li>Open <strong>Tools &gt; Pixel Pipeline &gt; Settings Window</strong> and assign the package assets below.</li>
-  <li>Add <code>PixelRainRenderer</code> and <code>PixelWindStreakRenderer</code> to the same GameObject and assign the controller to each.</li>
+  <li>Add <code>PixelEnvironmentController</code> to an empty GameObject. It finds the settings asset, the sun light and the camera. For a moon, assign a second directional light.</li>
+  <li>Set the camera's <strong>Background Type</strong> to <strong>Solid Color</strong> so the sky colour follows the time of day.</li>
+  <li>Add <code>PixelRainRenderer</code> and <code>PixelWindStreakRenderer</code> to the same GameObject.</li>
 </ol>
-<div class="table"><table>
-  <tr><th>Settings page</th><th>Assign</th></tr>
-  <tr><td>Clouds</td><td><code>Textures/CloudNoise</code></td></tr>
-  <tr><td>Rain</td><td><code>Materials/MAT_PixelRain</code> and <code>Materials/MAT_RainSplash</code></td></tr>
-  <tr><td>Wind Streaks</td><td><code>Materials/MAT_WindStreaks</code></td></tr>
-</table></div>
+<p>If something is missing, the component says so in the Inspector.</p>
 <h3>Change the weather from a script</h3>
 <div class="code"><pre><code>using PixelPipeline.Runtime;
 using UnityEngine;

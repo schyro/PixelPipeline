@@ -9,7 +9,39 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A documentation website (`Website~`) and a GitHub Actions workflow that publishes it.
 - A warning when the Pixel Renderer Feature has no settings asset, which turns the whole pipeline
-  off and leaves water invisible, and one when `PixelWaterShoreline` finds no shore mesh.
+  off and leaves water invisible, and one when `PixelWaterShoreline` finds no shore.
+- **Tools > Pixel Pipeline > Set Up Project** and a **Setup** page in the settings window. They add the
+  renderer feature, create and assign a settings asset, and set the URP options the package needs, on
+  every quality level and with undo.
+- New settings assets come with the cloud noise and the rain and wind streak materials assigned, and
+  new components find the settings asset, controller, camera, lights, mesh, and material they need.
+- The Inspector of each component lists what keeps it from working, such as a missing reference, a
+  settings asset the renderer does not use, or water on the Default layer.
+- `PixelWaterShoreline` finds the banks of Unity terrains.
+- Missing shader references are added to the renderers when a player is built.
+- The demo scene shows its controls on screen.
+
+### Changed
+
+- Grass, foliage, cloud shadows, outlines, the final upscale, and the camera's pixel snapping are
+  rewritten, and the package's textures are new. Grass is drawn as whole tufts with one colour and
+  brightness each, gusts travel across the meadow, and outlines no longer appear on sloping surfaces.
+- **Breaking:** the properties of the grass, grass terrain, and foliage materials have new names.
+  Copies of `MAT_Grass`, `MAT_GrassTerrain`, or `MAT_Foliage` need their colours set again.
+- **Breaking:** on the Clouds page, **Clear Coverage**, **Overcast Coverage**, and **Edge Softness**
+  replace **Threshold**, **Contrast**, **Power**, **Coverage Influence**, **Divergence Angle**, and
+  **Shadow Minimum**.
+- **Breaking:** on the Outline page, **Line Width** replaces **Kernel Radius**.
+- God rays are softer and dimmer by default.
+
+### Removed
+
+- **Breaking:** `Tools > Pixel Pipeline > Configure Renderers` and `PixelRendererSetup`. Use **Set Up
+  Project** or `PixelPipelineSetup.FixAll()`.
+- **Breaking:** the outline settings **Grazing Angle Start**, **Grazing Depth Scale**, and **Crease
+  Depth Low** / **High**, which are no longer needed.
+- **Breaking:** the textures `Albedo2Noise`, `Albedo3Noise`, `CloudNoise2`, `WindNoise`,
+  `accentleaf`, `foliage_sprite`, and `grassleaf`.
 
 ### Fixed
 
@@ -18,6 +50,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cameras on a renderer without the Pixel Renderer Feature were drawn at the internal resolution as
   well. The render scale now only applies to cameras whose renderer carries the feature.
 - Point and spot lights lost their bands in a scene without a directional light.
+- Builds had no pixel look when **Configure Renderers** had not been run.
+- A second `PixelWaterPlanarReflection` could turn the first one's reflection off.
+- `PixelPerfectIsometricCamera` without a follow target undid movement from other scripts.
+- The weather entries and **Reset To Profile** in the environment controller's context menu could not
+  be undone.
 
 ## [0.1.0] - 2026-10-05
 
