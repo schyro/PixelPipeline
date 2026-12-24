@@ -48,11 +48,12 @@ half PixelPipelineFilterMainLightShadow(float4 shadowCoord)
 {
     // Filtering needs the atlas size, which the pixel shadow pass provides; until it has run, and
     // whenever pixel shadows are off, this is URP's own single tap.
-    if (_PixelShadowFilter < 0.5 || _PixelShadowmapSize.z < 1.0)
-        return PIXEL_SHADOW_TAP(shadowCoord.xy);
-
     half attenuation = 0.0h;
-    if (_PixelShadowFilter < 1.5)
+    if (_PixelShadowFilter < 0.5 || _PixelShadowmapSize.z < 1.0)
+    {
+        attenuation = PIXEL_SHADOW_TAP(shadowCoord.xy);
+    }
+    else if (_PixelShadowFilter < 1.5)
     {
         real weights[4];
         real2 uvs[4];
