@@ -189,6 +189,14 @@ namespace PixelPipeline.Runtime
             return minimum + (float)random.NextDouble() * (maximum - minimum);
         }
 
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            grassMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            grassMaterial = PixelEditorDefaults.Grass;
+        }
+#endif
+
         private void OnValidate()
         {
             grassCount = Mathf.Max(0, grassCount);

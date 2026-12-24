@@ -49,6 +49,13 @@ namespace PixelPipeline.Runtime
             up = rotation * Vector3.up;
         }
 
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            environmentController = PixelEditorDefaults.FindController();
+        }
+#endif
+
         private void OnEnable()
         {
             _propertyBlock ??= new MaterialPropertyBlock();

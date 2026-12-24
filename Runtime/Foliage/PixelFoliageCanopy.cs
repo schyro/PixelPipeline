@@ -54,6 +54,18 @@ namespace PixelPipeline.Runtime
             DestroyMesh();
         }
 
+#if UNITY_EDITOR
+        // A material picked by hand stays; a new primitive's default one cannot draw leaf cards.
+        private void Reset()
+        {
+            MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
+            RenderPipelineAsset pipeline = GraphicsSettings.currentRenderPipeline;
+            Material current = meshRenderer.sharedMaterial;
+            if (current == null || (pipeline != null && current == pipeline.defaultMaterial))
+                meshRenderer.sharedMaterial = PixelEditorDefaults.Foliage;
+        }
+#endif
+
         private void OnValidate()
         {
             cardCount = Mathf.Clamp(cardCount, 1, 8000);

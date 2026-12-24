@@ -100,6 +100,29 @@ namespace PixelPipeline.Runtime
         private static readonly int WindDirectionId = Shader.PropertyToID("_PixelWindDirection");
         private static readonly int WindStrengthId = Shader.PropertyToID("_PixelWindStrength");
 
+#if UNITY_EDITOR
+        // Runs when the asset is created and when it is reset in the Inspector.
+        private void Reset()
+        {
+            AssignMissingEffectAssets();
+        }
+
+        /// <summary>Whether an effect that is switched on lacks the texture or material it draws with.</summary>
+        internal bool IsMissingEffectAssets =>
+            (Environment.Clouds.Enabled && Environment.Clouds.Noise == null)
+            || (Environment.WindStreaks.Enabled && Environment.WindStreaks.Material == null)
+            || Environment.Rain.DropMaterial == null
+            || (Environment.Rain.Impacts && Environment.Rain.SplashMaterial == null);
+
+        /// <summary>Fills every empty effect slot with the package's own asset and leaves the others alone.</summary>
+        internal void AssignMissingEffectAssets()
+        {
+            Environment.Clouds.AssignMissingNoise(PixelEditorDefaults.CloudNoise);
+            Environment.WindStreaks.AssignMissingMaterial(PixelEditorDefaults.WindStreaks);
+            Environment.Rain.AssignMissingMaterials(PixelEditorDefaults.RainDrops, PixelEditorDefaults.RainSplashes);
+        }
+#endif
+
         public Vector2Int GetInternalResolution(float cameraAspect)
         {
             int height = Mathf.Max(64, internalHeight);

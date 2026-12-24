@@ -66,6 +66,17 @@ namespace PixelPipeline.Runtime
                 _active = null;
         }
 
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            settings = PixelEditorDefaults.FindSettings();
+            PixelEditorDefaults.FindSunAndMoon(out sunLight, out moonLight);
+            targetCamera = PixelEditorDefaults.FindCamera();
+            TakeStateFromProfile();
+            _runtimeInitialised = false;
+        }
+#endif
+
         private void OnValidate()
         {
             if (settings == stateProfile)

@@ -54,6 +54,13 @@ namespace PixelPipeline.Runtime
         private static readonly int StreakTimeId = Shader.PropertyToID("_StreakTime");
 
 
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            environmentController = PixelEditorDefaults.FindController();
+        }
+#endif
+
         private void OnEnable()
         {
             _propertyBlock ??= new MaterialPropertyBlock();

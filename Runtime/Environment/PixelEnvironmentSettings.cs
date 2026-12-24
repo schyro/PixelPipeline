@@ -228,6 +228,14 @@ namespace PixelPipeline.Runtime
 
         public bool Enabled => enabled;
         public Texture2D Noise => noise;
+
+#if UNITY_EDITOR
+        internal void AssignMissingNoise(Texture2D fallback)
+        {
+            noise = noise != null ? noise : fallback;
+        }
+#endif
+
         public float Scale => scale;
         public float WorldHeight => worldHeight;
         public float Speed => speed;
@@ -451,6 +459,14 @@ namespace PixelPipeline.Runtime
 
         public bool Enabled => enabled;
         public Material Material => material;
+
+#if UNITY_EDITOR
+        internal void AssignMissingMaterial(Material fallback)
+        {
+            material = material != null ? material : fallback;
+        }
+#endif
+
         public int MaximumStreaks => maximumStreaks;
         public float CountWindResponse => countWindResponse;
         public bool FollowCamera => followCamera;
@@ -571,6 +587,15 @@ namespace PixelPipeline.Runtime
         public float OcclusionDepthRange => occlusionDepthRange;
         public LayerMask OcclusionLayers => occlusionLayers;
         public Material SplashMaterial => splashMaterial;
+
+#if UNITY_EDITOR
+        internal void AssignMissingMaterials(Material drops, Material splashes)
+        {
+            dropMaterial = dropMaterial != null ? dropMaterial : drops;
+            splashMaterial = splashMaterial != null ? splashMaterial : splashes;
+        }
+#endif
+
         public float SplashLifetime => splashLifetime;
         public float SplashSizeMinimum => splashSizeMinimum;
         public float SplashSizeMaximum => splashSizeMaximum;

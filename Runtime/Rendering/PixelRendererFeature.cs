@@ -231,6 +231,35 @@ namespace PixelPipeline.Runtime
             return false;
         }
 
+        /// <summary>
+        /// The settings the current render pipeline draws with: <paramref name="preferred"/> when one
+        /// of its renderers uses that asset, or else the first one found. Null when none has any.
+        /// </summary>
+        internal static PixelPipelineSettings FindActiveSettings(PixelPipelineSettings preferred = null)
+        {
+            if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset asset)
+                return null;
+
+            PixelPipelineSettings first = null;
+            foreach (ScriptableRendererData data in asset.rendererDataList)
+            {
+                if (data == null)
+                    continue;
+
+                foreach (ScriptableRendererFeature candidate in data.rendererFeatures)
+                {
+                    if (candidate is not PixelRendererFeature feature || feature.settings == null)
+                        continue;
+                    if (feature.settings == preferred)
+                        return preferred;
+                    if (first == null)
+                        first = feature.settings;
+                }
+            }
+
+            return first;
+        }
+
         // Whether this feature sits on the renderer a camera uses. A project can have other renderers
         // without the feature, and their cameras have nothing to upscale a low resolution image.
         private bool IsOnRenderer(UniversalRenderPipelineAsset asset, ScriptableRenderer renderer)

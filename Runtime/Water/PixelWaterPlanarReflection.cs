@@ -41,6 +41,14 @@ namespace PixelPipeline.Runtime
             return camera != null && ReflectionCameras.Contains(camera);
         }
 
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            settings = PixelEditorDefaults.FindSettings();
+            targetCamera = PixelEditorDefaults.FindCamera();
+        }
+#endif
+
         private void OnDisable()
         {
             Disable();

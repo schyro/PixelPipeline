@@ -34,6 +34,15 @@ namespace PixelPipeline.Runtime
         private InputAction _lookDeltaAction;
         private InputAction _zoomAction;
 
+#if UNITY_EDITOR
+        // Only a camera the rig carries: it moves itself, so one elsewhere would not follow.
+        private void Reset()
+        {
+            settings = PixelEditorDefaults.FindSettings();
+            controlledCamera = GetComponentInChildren<Camera>();
+        }
+#endif
+
         private void OnEnable()
         {
             _orbitButtonAction ??= new InputAction(
