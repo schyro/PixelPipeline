@@ -7,7 +7,7 @@ namespace PixelPipeline.Runtime
     /// <summary>
     /// Bakes the horizontal distance from every point of a water surface to the nearest shore, and
     /// hands it to <c>PixelPipeline/Water</c> for the shore foam. The shore is wherever a visible mesh
-    /// crosses the water plane, so the result depends on the scene alone: foam has the same width on
+    /// or terrain crosses the water plane, so the result depends on the scene alone: foam has the same width on
     /// every bank and around every rock, whatever the camera angle.
     /// </summary>
     [ExecuteAlways]
@@ -17,7 +17,7 @@ namespace PixelPipeline.Runtime
     {
         [Tooltip("Texels per metre of the distance map. About one per internal pixel is plenty.")]
         [SerializeField, Range(8, 128)] private int texelsPerMetre = 40;
-        [Tooltip("Meshes on these layers count as shore where they cross the water plane. The surface's own layer is always ignored.")]
+        [Tooltip("Meshes and terrains on these layers count as shore where they cross the water plane. The surface's own layer is always ignored.")]
         [SerializeField] private LayerMask shoreLayers = ~0;
         [Tooltip("Treat the edge of the water mesh as shore too, for surfaces that end without geometry around them.")]
         [SerializeField] private bool meshEdgeIsShore = true;
@@ -99,6 +99,7 @@ namespace PixelPipeline.Runtime
             int height = Mathf.Clamp(Mathf.CeilToInt(worldDepth * texelsPerMetre), 2, MaximumResolution);
 
             bool[] shore = RenderShoreMask(shader, localBounds, width, height, worldWidth, worldDepth);
+            MarkTerrain(shore, localBounds, width, height);
             if (meshEdgeIsShore)
                 MarkBorder(shore, width, height);
             double[] distances = DistanceTransform(shore, width, height);
@@ -173,11 +174,11 @@ namespace PixelPipeline.Runtime
                 Bounds worldBounds = GetComponent<MeshRenderer>().bounds;
                 worldBounds.Expand(new Vector3(0f, probeDepth * 2f, 0f));
                 var candidates = new List<MeshRenderer>(FindCandidates(worldBounds));
-                if (candidates.Count == 0)
+                if (candidates.Count == 0 && !HasTerrain(worldBounds))
                 {
                     Debug.LogWarning(
-                        "[PixelPipeline] No shore mesh was found for this water surface, so it gets no shore foam. " +
-                        "Meshes on the surface's own layer are ignored: put the water on a layer of its own and set " +
+                        "[PixelPipeline] No mesh or terrain was found around this water surface, so its banks get no shore foam. " +
+                        "Whatever is on the surface's own layer is ignored: put the water on a layer of its own and set " +
                         "Shore Layers to the layers of the ground and rocks around it.",
                         this);
                 }
@@ -244,6 +245,68 @@ namespace PixelPipeline.Runtime
                     continue;
 
                 yield return candidate;
+            }
+        }
+
+        private bool HasTerrain(Bounds worldBounds)
+        {
+            foreach (Terrain terrain in Terrain.activeTerrains)
+            {
+                if (IsShoreTerrain(terrain) && GetWorldBounds(terrain).Intersects(worldBounds))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool IsShoreTerrain(Terrain terrain)
+        {
+            int layerMask = shoreLayers.value & ~(1 << gameObject.layer);
+            return terrain.terrainData != null && terrain.drawHeightmap && (layerMask & (1 << terrain.gameObject.layer)) != 0;
+        }
+
+        // Terrains ignore the rotation and scale of their object.
+        private static Bounds GetWorldBounds(Terrain terrain)
+        {
+            Bounds bounds = terrain.terrainData.bounds;
+            bounds.center += terrain.GetPosition();
+            return bounds;
+        }
+
+        /// <summary>
+        /// Terrain is a height field with no underside, so its shore needs no rendering: a texel is
+        /// land where the ground stands higher than the water there.
+        /// </summary>
+        private void MarkTerrain(bool[] shore, Bounds localBounds, int width, int height)
+        {
+            Bounds worldBounds = GetComponent<MeshRenderer>().bounds;
+            foreach (Terrain terrain in Terrain.activeTerrains)
+            {
+                if (!IsShoreTerrain(terrain) || !GetWorldBounds(terrain).Intersects(worldBounds))
+                    continue;
+
+                TerrainData data = terrain.terrainData;
+                Vector3 origin = terrain.GetPosition();
+                Vector3 size = data.size;
+                int holes = data.holesResolution;
+                Vector3 corner = transform.TransformPoint(new Vector3(localBounds.min.x, localBounds.center.y, localBounds.min.z));
+                Vector3 columnStep = transform.TransformVector(new Vector3(localBounds.size.x / width, 0f, 0f));
+                Vector3 rowStep = transform.TransformVector(new Vector3(0f, 0f, localBounds.size.z / height));
+
+                for (int row = 0; row < height; row++)
+                {
+                    for (int column = 0; column < width; column++)
+                    {
+                        Vector3 water = corner + columnStep * (column + 0.5f) + rowStep * (row + 0.5f) - origin;
+                        float u = water.x / size.x;
+                        float v = water.z / size.z;
+                        if (u < 0f || u >= 1f || v < 0f || v >= 1f || data.GetInterpolatedHeight(u, v) < water.y)
+                            continue;
+
+                        if (!data.IsHole((int)(u * holes), (int)(v * holes)))
+                            shore[row * width + column] = true;
+                    }
+                }
             }
         }
 
