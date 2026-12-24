@@ -1,114 +1,163 @@
 ![Pixel Pipeline](Documentation~/Images/banner.webp)
 
-Pixel Pipeline turns a regular 3D URP scene into pixel art. The scene is rendered at a low internal
-resolution and upscaled sharply, with outlines, banded lighting, and hard pixel shadows applied on
-top. Your existing URP Lit and Shader Graph materials work as they are.
+<div align="center">
 
-It targets **Unity 6000.3+** and **URP 17** on PC. Mobile is not a supported target.
+**Pixel art rendering for Unity URP. Keep your 3D scene and its materials.**
 
-## What it does
+The scene is drawn at a low resolution, lit in flat steps and scaled up sharply.<br>
+Weather, water, grass and foliage are included, and they all share the same pixels.
 
-- **Pixel rendering** — low internal resolution, sharp upscale, and depth/normal outlines.
-- **Banded lighting and pixel shadows** — light falls in flat steps and shadow edges are one pixel
-  wide, for the sun and for point and spot lights.
-- **Day/night and weather** — a sun and moon cycle with Sunny, Cloudy, and Rain states that blend
-  into each other.
-- **Clouds and god rays** — moving cloud shadows on the ground, and light shafts through the gaps.
-- **Rain** — pixel rain that lands and splashes on any surface.
-- **Wind** — one shared wind direction for grass, foliage, clouds, rain, water, and wind streaks.
-- **Grass and tree foliage** — GPU-instanced billboard grass and camera-facing leaf cards.
-- **Water** — banded depth colour, refraction, shore foam, glints, waves, and planar reflection.
-- **Isometric camera** — an optional pixel-perfect orthographic camera controller.
+[![Unity 6000.3+](https://img.shields.io/badge/Unity-6000.3%2B-222c37?logo=unity&logoColor=white)](https://unity.com/releases/editor/archive)
+![URP 17.3](https://img.shields.io/badge/URP-17.3-4c8bb5)
+![Renderer: Deferred+](https://img.shields.io/badge/renderer-Deferred%2B-e39a48)
+![Platform: PC](https://img.shields.io/badge/platform-PC-6f8f2f)
+[![License: MIT](https://img.shields.io/badge/license-MIT-a4683a)](LICENSE)
 
-## Quick start
+[Website](https://schyro.github.io/PixelPipeline/) · [Features](#features) · [Install](#install) · [Setup](#setup) · [Demo](#demo) · [Technical reference](Documentation~/TechnicalReference.md)
 
-### 1. Install
+</div>
 
-In **Window > Package Manager > + > Install package from git URL**, enter:
+---
+
+![The demo scene in plain URP on the left and through Pixel Pipeline on the right](Documentation~/Images/before-after.webp)
+
+<p align="center"><sub>The same frame in plain URP and through Pixel Pipeline, at an internal height of 270.</sub></p>
+
+## Features
+
+| Feature | What you get |
+| :-- | :-- |
+| **Pixel rendering** | Low internal resolution, sharp upscale, optional outlines |
+| **Lighting** | Light in flat bands and shadows with one-pixel edges, for the sun, point and spot lights |
+| **Day and night** | A sun and moon cycle with its own sky and ambient colours |
+| **Weather** | Sunny, Cloudy and Rain, blending into each other |
+| **Clouds and god rays** | Cloud shadows that drift over the ground, and light shafts through the gaps |
+| **Water** | Depth bands, refraction, shore foam, glints, waves and planar reflection |
+| **Grass and foliage** | GPU-instanced grass and leafy tree crowns that move in one shared wind |
+| **Isometric camera** | An optional controller that moves in whole pixels |
+
+URP Lit and Shader Graph materials work as they are.
+
+<table>
+  <tr>
+    <td width="50%"><img src="Website~/images/water.webp" alt="A pond with depth bands, shore foam and small glints"></td>
+    <td width="50%"><img src="Website~/images/rain.webp" alt="Rain landing on the pond and the jetty"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Water</b></td>
+    <td align="center"><b>Rain</b></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="Website~/images/lights.webp" alt="Warm point lights by the pond at night"></td>
+    <td width="50%"><img src="Website~/images/shafts.webp" alt="The cabin and the pond on a cloudy afternoon"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Night lights</b></td>
+    <td align="center"><b>Cloud shadows</b></td>
+  </tr>
+</table>
+
+## Install
+
+In Unity, open **Window > Package Manager**, choose **+ > Install package from git URL** and enter:
 
 ```
 https://github.com/schyro/PixelPipeline.git
 ```
 
-URP and the Input System are installed with it as dependencies.
+URP and the Input System are installed with it. You need Unity 6000.3 or newer; mobile is not
+supported.
 
-### 2. Set up the renderer
+## Setup
 
-1. Create a settings asset: **Assets > Create > Rendering > Pixel Pipeline Settings**.
+1. Create a settings asset with **Assets > Create > Rendering > Pixel Pipeline Settings**.
 2. Select your URP renderer asset and set **Rendering Path** to **Deferred+**.
 3. Add **Pixel Renderer Feature** to the renderer and assign the settings asset to it.
 4. Run **Tools > Pixel Pipeline > Configure Renderers**.
 
-The scene now renders as pixel art, with outlines, banded lighting, and pixel shadows.
+The Game view now renders as pixel art. Everything else is set in
+**Tools > Pixel Pipeline > Settings Window**, with live previews and undo.
 
-### 3. Add day/night and weather (optional)
+> [!IMPORTANT]
+> Do not leave the settings slot of the renderer feature empty. Without a settings asset the
+> pipeline is off and water is invisible.
 
-1. Add `PixelEnvironmentController` to an empty GameObject and assign the settings asset, the Sun
-   light, the camera, and optionally a Moon light.
-2. Open **Tools > Pixel Pipeline > Settings Window** and assign:
-   - **Clouds** page: `CloudNoise` from the package's `Textures` folder.
-   - **Rain** page: `MAT_PixelRain` and `MAT_RainSplash` from the package's `Materials` folder.
-   - **Wind Streaks** page: `MAT_WindStreaks`.
-3. For rain, add `PixelRainRenderer` to the same GameObject and assign the controller. For wind
-   streaks, do the same with `PixelWindStreakRenderer`.
+The rest is optional. Open what you need:
 
-## Placing grass
+<details>
+<summary><b>Day, night and weather</b></summary>
 
-1. Give the ground a collider. Grass is placed by raycasting down onto it.
-2. Add `GrassSpawner` to an empty GameObject.
-3. Assign Unity's built-in **Quad** to **Grass Mesh** and `MAT_Grass` to **Grass Material**.
-4. Set **Terrain Layer** to the ground's layer, then move and size **Spawn Area** so the box
-   contains the ground that should have grass. Rays start at the top of the box and stop at its
-   bottom, so the ground has to be inside it vertically too.
-5. Set **Grass Count**, and the blade size under **Scale**.
+1. Add `PixelEnvironmentController` to an empty GameObject. Assign the settings asset, the sun light,
+   the camera and, if you have one, a moon light.
+2. Open the settings window and assign these assets from the package:
 
-Grass is generated at runtime, so it appears in Play mode. After changing placement values while
-playing, use **Regenerate Grass** from the component's context menu.
+   | Page | Assign |
+   | :-- | :-- |
+   | Clouds | `Textures/CloudNoise` |
+   | Rain | `Materials/MAT_PixelRain` and `Materials/MAT_RainSplash` |
+   | Wind Streaks | `Materials/MAT_WindStreaks` |
 
-For ground that matches the grass colours, use `MAT_GrassTerrain` on the ground mesh.
+3. Add `PixelRainRenderer` and `PixelWindStreakRenderer` to the same GameObject and assign the
+   controller to each.
 
-## Placing tree foliage
+</details>
 
-1. Create an empty GameObject where the tree crown should be and add `PixelFoliageCanopy`. It adds
-   a MeshFilter and MeshRenderer.
-2. Assign `MAT_Foliage` to the MeshRenderer.
-3. Scale the GameObject to size the crown.
-4. Optionally assign a **Canopy Shape** mesh (a closed mesh with Read/Write enabled) to follow your
-   own crown shape. A sphere is used otherwise.
-5. Adjust **Card Count** and **Card Size** for how dense and how large the leaves are.
+<details>
+<summary><b>Water</b></summary>
 
-The leaves are generated in the editor and update as you change the component.
+1. Create a material with the `PixelPipeline/Water` shader and put it on a flat, subdivided mesh.
+2. On the URP asset, turn on **Opaque Texture** and set **Opaque Downsampling** to **None**.
+3. Set the colours, foam, glints and waves on the **Water** page.
 
-Materials in an installed package are read-only. To change grass or leaf colours, duplicate
-`MAT_Grass` or `MAT_Foliage` into your `Assets` folder and use the copy.
+</details>
 
-## Where the settings are
+<details>
+<summary><b>Grass</b></summary>
 
-Everything is in one place: **Tools > Pixel Pipeline > Settings Window**. The same window opens
-from **Open Pixel Pipeline Window** in the settings asset's Inspector.
+1. Give the ground a collider. Grass is placed by casting rays down onto it.
+2. Add `GrassSpawner` to an empty GameObject. Assign Unity's built-in **Quad** to **Grass Mesh** and
+   `MAT_Grass` to **Grass Material**.
+3. Set **Terrain Layer** to the ground's layer and size **Spawn Area** so that the box contains the
+   ground, in height too.
+4. Set **Grass Count** and the blade size under **Scale**, then press Play.
 
-| Page         | Controls                                                    |
-| ------------ | ----------------------------------------------------------- |
-| Resolution   | Internal pixel resolution and which cameras are affected    |
-| Outline      | Silhouette and crease lines                                 |
-| Lighting     | Light bands and pixel shadows                               |
-| Wind         | Shared wind direction and strength                          |
-| Day & Night  | Day length, sun and moon, sky and ambient colours           |
-| Weather      | Cloud coverage, rain timing, and lighting per weather state |
-| Clouds       | Cloud shadow shape, speed, and strength                     |
-| God Rays     | Light shafts through the cloud gaps                         |
-| Wind Streaks | Stylised wind trails                                        |
-| Rain         | Drops, splashes, and what stops the rain                    |
-| Water        | Colours, foam, glints, waves, and reflection                |
+Grass is generated at runtime. After changing placement values while playing, choose
+**Regenerate Grass** from the component's context menu. Put `MAT_GrassTerrain` on the ground to match
+its colours to the grass.
 
-Most pages show a live preview, and edits apply to the Scene and Game views immediately, with undo.
+</details>
 
-Per-scene values (the current time and the current weather) are on the scene's
-`PixelEnvironmentController`. Per-object values are on each component and material.
+<details>
+<summary><b>Tree foliage</b></summary>
 
-## More
+1. Create an empty GameObject where the crown should be and add `PixelFoliageCanopy`.
+2. Assign `MAT_Foliage` to its MeshRenderer and scale the GameObject to size the crown.
+3. Set **Card Count** and **Card Size** for how dense and how large the leaves are.
+4. For your own crown shape, assign a closed mesh with Read/Write enabled to **Canopy Shape**.
 
-- [Technical reference](Documentation~/TechnicalReference.md) — what each setting changes, how each
-  system works, and its limits.
+</details>
+
+> [!TIP]
+> Materials inside an installed package are read-only. To change grass or leaf colours, duplicate
+> `MAT_Grass` or `MAT_Foliage` into your `Assets` folder and use the copy.
+
+## Demo
+
+In the Package Manager, select **Pixel Pipeline**, open **Samples** and import **Demo**. Assign
+`PixelPipelineDemoSettings` to the renderer feature, open `PixelPipelineDemo` and press Play.
+
+| Input | Action |
+| :-- | :-- |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Sunny, Cloudy, Rain |
+| <kbd>T</kbd> | Pause or resume the clock |
+| Right mouse drag | Orbit |
+| Mouse wheel | Zoom |
+
+## Learn more
+
+- [Website](https://schyro.github.io/PixelPipeline/): guides, moving examples and troubleshooting
+- [Technical reference](Documentation~/TechnicalReference.md): every setting, how each system works, and its limits
 - [Changelog](CHANGELOG.md)
-- [License](LICENSE) — MIT
+- [Report a problem](https://github.com/schyro/PixelPipeline/issues)
+
+Released under the [MIT license](LICENSE).
