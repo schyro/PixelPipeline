@@ -3,6 +3,22 @@
 All notable changes to this package are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- A documentation website (`Website~`) and a GitHub Actions workflow that publishes it.
+- A warning when the Pixel Renderer Feature has no settings asset, which turns the whole pipeline
+  off and leaves water invisible, and one when `PixelWaterShoreline` finds no shore mesh.
+
+### Fixed
+
+- Mouse wheel zoom on `PixelPerfectIsometricCamera` barely moved, because the Input System's already
+  normalised scroll value was divided by 120 again. One notch now changes the size by **Zoom Speed**.
+- Cameras on a renderer without the Pixel Renderer Feature were drawn at the internal resolution as
+  well. The render scale now only applies to cameras whose renderer carries the feature.
+- Point and spot lights lost their bands in a scene without a directional light.
+
 ## [0.1.0] - 2026-10-05
 
 ### Added

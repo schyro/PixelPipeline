@@ -435,6 +435,11 @@ rock whatever the camera angle. The shore is taken from the visible meshes where
 water plane; colliders are not needed, and overlapping solids such as a rock sunk into a ledge are
 handled.
 
+Meshes on the water's own layer are ignored, so put the water on a layer of its own (Unity's
+built-in **Water** layer will do) and set **Shore Layers** to the layers of the ground and rocks.
+Leave out anything that lies under the surface, such as plants and fish: open or thin meshes there
+can be taken for land and get foam in the middle of the pond.
+
 The bake takes a few milliseconds and reruns on its own when the surface moves or a component value
 changes. Call `Bake()` or use **Rebake Shoreline** from the context menu after moving the geometry
 around it. Without the component the foam falls back to a depth-based estimate that only follows
@@ -446,6 +451,9 @@ Add `PixelWaterPlanarReflection` to the water GameObject and assign the settings
 the target camera through the plane, keeps its projection, and renders into a point-filtered
 texture at the internal pixel resolution. Because points on the plane land at the same screen
 position in both cameras, the shader samples it with plain screen UVs.
+
+The mirrored camera skips the water's own layer. Put the water on a layer of its own, or everything
+that shares its layer is missing from the reflection.
 
 - `Reflection Clips Below Surface` applies oblique near-plane clipping, which works for the
   orthographic projection this pipeline uses. It is skipped automatically once the camera looks
@@ -571,13 +579,16 @@ Pipeline**, open the **Samples** tab, and import **Demo**. Unity copies it to
 `Assets/Samples/Pixel Pipeline/<version>/Demo`, where it can be edited freely.
 
 Open `PixelPipelineDemo.unity` from that folder to see the complete pipeline on plain URP Lit
-materials, the full environment cycle, animated cloud shadows, god rays, rain, outlines,
-GPU-instanced grass, tree foliage, and water.
+materials, the full environment cycle, animated cloud shadows, god rays, rain, GPU-instanced grass,
+tree foliage, and water. Outlines are off in the demo's settings; turn on **Enable Outline** on the
+Outline page to see them.
 
-The sample brings its own settings asset, `PixelPipelineDemoSettings`, which the scene's camera,
-environment controller, and planar reflection use. The project's renderer still needs the Pixel
+The sample brings its own settings asset, `PixelPipelineDemoSettings`, which the scene's camera
+and environment controller use. The project's renderer still needs the Pixel
 Renderer Feature (see the quick start in the README); assign `PixelPipelineDemoSettings` to that
-feature to see the demo with the settings it was tuned for.
+feature to see the demo with the settings it was tuned for. It has to be the same asset on both:
+rain landing, splashes, and the weather's cloud coverage only reach a renderer whose settings asset
+is the one on the environment controller.
 
 Demo controls:
 

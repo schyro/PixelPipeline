@@ -173,6 +173,14 @@ namespace PixelPipeline.Runtime
                 Bounds worldBounds = GetComponent<MeshRenderer>().bounds;
                 worldBounds.Expand(new Vector3(0f, probeDepth * 2f, 0f));
                 var candidates = new List<MeshRenderer>(FindCandidates(worldBounds));
+                if (candidates.Count == 0)
+                {
+                    Debug.LogWarning(
+                        "[PixelPipeline] No shore mesh was found for this water surface, so it gets no shore foam. " +
+                        "Meshes on the surface's own layer are ignored: put the water on a layer of its own and set " +
+                        "Shore Layers to the layers of the ground and rocks around it.",
+                        this);
+                }
 
                 for (int pass = 0; pass < 2; pass++)
                 {

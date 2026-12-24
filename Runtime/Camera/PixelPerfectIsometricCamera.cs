@@ -126,7 +126,8 @@ namespace PixelPipeline.Runtime
             if (!enableZoom)
                 return;
 
-            float scroll = Mathf.Clamp(_zoomAction.ReadValue<float>() / 120f, -1f, 1f);
+            // The Input System already scales one wheel notch to 1 on every platform.
+            float scroll = Mathf.Clamp(_zoomAction.ReadValue<float>(), -1f, 1f);
             if (Mathf.Abs(scroll) > 0.0001f)
             {
                 float min = Mathf.Min(minimumZoom, maximumZoom);

@@ -33,6 +33,7 @@ namespace PixelPipeline.Runtime
         private Material _deferredLitMaterial;
         private Material _deferredSimpleLitMaterial;
         private bool _usesDeferredLighting;
+        private bool _warnedMissingSettings;
         private PixelDeferredLightingPass _deferredLightingPass;
         private PixelRenderPass _renderPass;
         private PixelShadowPass _shadowPass;
@@ -57,6 +58,7 @@ namespace PixelPipeline.Runtime
         public override void Create()
         {
             DisposeMaterials();
+            _warnedMissingSettings = false;
 
             if (!Features.Contains(this))
                 Features.Add(this);
@@ -121,7 +123,21 @@ namespace PixelPipeline.Runtime
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (settings == null)
+            {
+                // Without settings nothing below runs and no shader global is set, which shows up as
+                // smooth lighting and fully transparent water rather than as an error.
+                if (!_warnedMissingSettings)
+                {
+                    _warnedMissingSettings = true;
+                    Debug.LogWarning(
+                        "[PixelPipeline] The Pixel Renderer Feature has no settings asset, so the whole pipeline is " +
+                        "off: no pixel resolution, banded lighting, or outlines, and water is invisible. Assign a " +
+                        "Pixel Pipeline Settings asset to the feature on the renderer.",
+                        this);
+                }
+
                 return;
+            }
 
             CameraData cameraData = renderingData.cameraData;
             bool isSceneView = cameraData.cameraType == CameraType.SceneView;
@@ -215,6 +231,22 @@ namespace PixelPipeline.Runtime
             return false;
         }
 
+        // Whether this feature sits on the renderer a camera uses. A project can have other renderers
+        // without the feature, and their cameras have nothing to upscale a low resolution image.
+        private bool IsOnRenderer(UniversalRenderPipelineAsset asset, ScriptableRenderer renderer)
+        {
+            System.ReadOnlySpan<ScriptableRendererData> rendererData = asset.rendererDataList;
+            for (int index = 0; index < rendererData.Length; index++)
+            {
+                if (rendererData[index] != null
+                    && rendererData[index].rendererFeatures.Contains(this)
+                    && asset.GetRenderer(index) == renderer)
+                    return true;
+            }
+
+            return false;
+        }
+
         private static void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
         {
             RestoreRenderScale();
@@ -224,10 +256,13 @@ namespace PixelPipeline.Runtime
             if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset asset)
                 return;
 
+            bool hasCameraData = camera.TryGetComponent(out UniversalAdditionalCameraData cameraData);
+            ScriptableRenderer renderer = hasCameraData ? cameraData.scriptableRenderer : asset.scriptableRenderer;
+
             PixelPipelineSettings settings = null;
             foreach (PixelRendererFeature feature in Features)
             {
-                if (feature != null && feature.isActive && feature.settings != null)
+                if (feature != null && feature.isActive && feature.settings != null && feature.IsOnRenderer(asset, renderer))
                 {
                     settings = feature.settings;
                     break;
@@ -239,7 +274,7 @@ namespace PixelPipeline.Runtime
 
             // Overlay cameras draw into the base camera's target after the pixel passes, at screen
             // resolution, so a stack keeps the downsample.
-            if (camera.TryGetComponent(out UniversalAdditionalCameraData cameraData)
+            if (hasCameraData
                 && (cameraData.renderType != CameraRenderType.Base || cameraData.cameraStack is { Count: > 0 }))
                 return;
 
@@ -374,7 +409,6 @@ namespace PixelPipeline.Runtime
                 UniversalLightData lightData = frameData.Get<UniversalLightData>();
                 TextureHandle[] gBuffer = resourceData.gBuffer;
                 if (_litMaterial == null
-                    || lightData.mainLightIndex < 0
                     || gBuffer == null
                     || gBuffer.Length < 3
                     || !gBuffer[0].IsValid()
