@@ -65,6 +65,9 @@ In Unity, open **Window > Package Manager**, choose **+ > Install package from g
 https://github.com/schyro/PixelPipeline.git
 ```
 
+This installs the latest version. To stay on one release, add its tag to the address, such as `#0.2.0`
+or `#0.1.0`. The [changelog](CHANGELOG.md) lists what each release changed.
+
 URP and the Input System are installed with it. You need Unity 6000.3 or newer; mobile is not
 supported.
 

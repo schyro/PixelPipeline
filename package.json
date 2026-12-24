@@ -1,6 +1,6 @@
 {
   "name": "com.schyro.pixel-pipeline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Pixel Pipeline",
   "description": "Pixel-art rendering for URP on PC: a Render Graph downsample and sharp upscale, outlines, banded lighting and pixel-quantised shadows, day/night and weather, cloud shadows, god rays, rain, wind streaks, instanced grass, tree foliage, and stylised water.",
   "unity": "6000.3",
