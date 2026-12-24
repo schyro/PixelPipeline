@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Pipeline: pixel art rendering for Unity URP</title>
+  <meta name="description" content="Turn a regular 3D URP scene into pixel art, with banded lighting, pixel shadows, weather, grass and water.">
+  <meta name="theme-color" content="#809da9">
+  <meta property="og:title" content="Pixel Pipeline: pixel art rendering for Unity URP">
+  <meta property="og:description" content="Turn a regular 3D URP scene into pixel art, with banded lighting, pixel shadows, weather, grass and water.">
+  <meta property="og:image" content="https://schyro.github.io/PixelPipeline/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preload" href="diorama.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  
+  <nav aria-label="Site">
+    <a href="getting-started.html">Getting started</a>
+    <a href="features.html">Features</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="https://github.com/schyro/PixelPipeline">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+
+<section class="hero">
+  <img class="cloud one" src="images/cloud-1.svg" alt=""><img class="cloud two" src="images/cloud-2.svg" alt=""><img class="cloud three" src="images/cloud-1.svg" alt="">
+  <div class="wrap">
+    <div class="copy">
+      <h1><img src="images/logo.svg" alt="Pixel Pipeline" width="50" height="34"></h1>
+      <p>Turn a 3D Unity scene into pixel art, with light, weather and water that all share the same pixels.</p>
+      <div class="actions"><a class="btn" href="getting-started.html">Get started</a><a class="btn quiet" href="https://github.com/schyro/PixelPipeline">View on GitHub</a></div>
+    </div>
+    <picture class="island"><source srcset="images/island.webp" media="(prefers-reduced-motion: reduce)"><img src="images/island-loop.webp" alt="A small floating island with a log cabin, a pond and a jetty, rendered as pixel art" width="416" height="304"></picture>
+  </div>
+</section>
+<div class="edge"></div>
+
+<section class="wrap" aria-labelledby="pixels">
+  <div class="intro"><h2 id="pixels" class="big">3D in.<br>Pixels out.</h2>
+  <p>Drag across the picture. The scene and its materials stay as they are: URP Lit and Shader Graph work unchanged. The package draws them small, lights them in flat steps, and scales the result up sharply.</p></div>
+  <div class="compare">
+    <img src="images/compare-3d.webp" alt="The demo scene rendered smoothly by URP" width="1296" height="720">
+    <div class="line"></div>
+    <img class="px" id="compare-view" src="images/compare-270.webp" alt="The same view rendered as pixel art" width="324" height="180">
+    <input type="range" min="0" max="100" step="1" value="50" aria-label="Boundary between 3D and pixel art">
+    <span class="tag a">URP</span><span class="tag b">Pixel Pipeline</span><span class="grip"><svg viewBox="0 0 16 10" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 4h1V3h1V2h1V1h1V0h1v4h6V0h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1V6H5v4H4V9H3V8H2V7H1V6H0z"/></svg></span>
+  </div>
+  <div class="picker" data-for="compare-view" role="group" aria-label="Internal height">
+    <span>Internal height</span>
+    <button type="button" aria-pressed="false" data-src="images/compare-540.webp">540</button>
+    <button type="button" aria-pressed="false" data-src="images/compare-360.webp">360</button>
+    <button type="button" aria-pressed="true" data-src="images/compare-270.webp">270</button>
+    <button type="button" aria-pressed="false" data-src="images/compare-180.webp">180</button>
+  </div>
+</section>
+<div class="edge soil"></div>
+
+<div class="clay"><section class="wrap" aria-labelledby="world">
+  <div class="intro"><h2 id="world">A world to go with the pixels</h2><p>Weather, water and plants are part of the package. They share one wind and one sun, and you control them from a single window with live previews.</p></div>
+  <div class="clips">
+<figure class="clip c12" data-name="the water clip">
+  <div class="screen"><video src="clips/water.mp4" poster="images/water.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Pond with depth bands, moving surface lines, shore foam and small glints"></video><button type="button" aria-label="Play the water clip"></button></div>
+  <figcaption><h3>Water</h3><p>Depth bands, refraction, shore foam and one-pixel glints that follow the sun. <a href="features.html#water">Set up water</a></p></figcaption>
+</figure>
+<figure class="clip c7" data-name="the rain clip">
+  <div class="screen"><video src="clips/rain.mp4" poster="images/rain.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Rain drops landing on the pond, the rocks and the jetty, each with a splash ring"></video><button type="button" aria-label="Play the rain clip"></button></div>
+  <figcaption><h3>Rain</h3><p>Every drop lands on what is below it and splashes there: roofs, trees, water. <a href="features.html#weather">Set up weather</a></p></figcaption>
+</figure>
+<figure class="clip c5" data-name="the light clip">
+  <div class="screen"><video src="clips/lights.mp4" poster="images/lights.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Night scene with warm light pools on the jetty and a green light circling over the pond"></video><button type="button" aria-label="Play the light clip"></button></div>
+  <figcaption><h3>Light</h3><p>Point and spot lights step down in bands to a hard ring. <a href="features.html#lighting">Lighting</a></p></figcaption>
+</figure>
+<figure class="clip c5" data-name="the grass clip">
+  <div class="screen"><video src="clips/grass.mp4" poster="images/grass.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Meadow of billboard grass swaying in the wind"></video><button type="button" aria-label="Play the grass clip"></button></div>
+  <figcaption><h3>Grass and leaves</h3><p>Billboard grass and leaf cards that bend in the same wind as the rain. <a href="features.html#grass">Plant some grass</a></p></figcaption>
+</figure>
+<figure class="clip c7" data-name="the cloud clip">
+  <div class="screen"><video src="clips/shafts.mp4" poster="images/shafts.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Cloud shadows moving over the island"></video><button type="button" aria-label="Play the cloud clip"></button></div>
+  <figcaption><h3>Clouds</h3><p>Cloud shadows drift over the ground, and god rays fall through the gaps between them. <a href="features.html#weather">Clouds and god rays</a></p></figcaption>
+</figure>
+  </div>
+</section></div>
+<div class="edge rock"></div>
+
+<div class="rock"><section class="wrap install" aria-labelledby="install">
+  <div><h2 id="install">Add it to your project</h2>
+  <div class="code"><pre><code>https://github.com/schyro/PixelPipeline.git</code></pre></div>
+  <p>In Unity's Package Manager, choose <strong>Install package from git URL</strong> and paste the address. Then add the renderer feature and a settings asset; the guide walks through it.</p>
+  <a class="btn" href="getting-started.html">Read the guide</a></div>
+  <div><h3>What you need</h3>
+  <dl class="facts">
+    <dt>Unity</dt><dd>6000.3 or newer</dd>
+    <dt>Pipeline</dt><dd>URP 17.3, on a Deferred+ renderer for banded light</dd>
+    <dt>Input</dt><dd>Input System, installed automatically</dd>
+    <dt>Platform</dt><dd>PC. Mobile is not supported.</dd>
+  </dl></div>
+</section></div>
+
+</main>
+<footer>
+  <div class="wrap">
+    <span>Pixel Pipeline, MIT licensed</span>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/Documentation~/TechnicalReference.md">Technical reference</a>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/schyro/PixelPipeline/issues">Report a problem</a>
+  </div>
+</footer>
+</body>
+</html>

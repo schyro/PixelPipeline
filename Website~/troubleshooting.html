@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting | Pixel Pipeline</title>
+  <meta name="description" content="Fixes for invisible water, missing light bands, missing clouds or rain, and builds that look different from the editor.">
+  <meta name="theme-color" content="#809da9">
+  <meta property="og:title" content="Troubleshooting | Pixel Pipeline">
+  <meta property="og:description" content="Fixes for invisible water, missing light bands, missing clouds or rain, and builds that look different from the editor.">
+  <meta property="og:image" content="https://schyro.github.io/PixelPipeline/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preload" href="diorama.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site bar">
+  <a class="home" href="index.html"><img src="images/logo-line.svg" alt="Pixel Pipeline" width="87" height="17"></a>
+  <nav aria-label="Site">
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="features.html">Features</a>
+    <a href="troubleshooting.html" aria-current=page>Troubleshooting</a>
+    <a href="https://github.com/schyro/PixelPipeline">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Troubleshooting</h1></div><picture><source srcset="images/island.webp" media="(min-width: 1601px), (max-width: 860px)"><img src="images/island-banner.webp" alt="" width="312" height="228"></picture></div>
+<div class="edge"></div>
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <a href="#no-water">Water is invisible, or nothing looks pixelated</a>
+    <a href="#no-bands">Lighting is smooth instead of banded</a>
+    <a href="#build">It works in the editor but not in a build</a>
+    <a href="#no-weather">No clouds, light shafts or wind streaks</a>
+    <a href="#no-splashes">It rains, but drops pass through roofs</a>
+    <a href="#no-foam">Shore foam disappeared</a>
+    <a href="#no-grass">No grass appears</a>
+    <a href="#shadow-teeth">Shadow edges look jagged</a>
+    <a href="#report">Still stuck?</a>
+  </nav>
+  <article>
+
+<p class="lead">Start with the Console: a missing shader or settings asset is reported there with the <code>[PixelPipeline]</code> prefix.</p>
+
+<h2 id="no-water">Water is invisible, or nothing looks pixelated</h2>
+<p>The Pixel Renderer Feature most likely has no settings asset. This happens when the asset was deleted or moved without its <code>.meta</code> file. Select the renderer your URP asset uses and assign a Pixel Pipeline Settings asset to the feature.</p>
+<p>If only the water is wrong, check that <strong>Opaque Texture</strong> is on in the URP asset.</p>
+
+<h2 id="no-bands">Lighting is smooth instead of banded</h2>
+<p>Set the renderer's <strong>Rendering Path</strong> to <strong>Deferred+</strong> and check that <strong>Enable Light Bands</strong> is on. Projects can have a different URP asset per quality level, so make sure you are editing the active one.</p>
+
+<h2 id="build">It works in the editor but not in a build</h2>
+<p>Run <strong>Tools &gt; Pixel Pipeline &gt; Configure Renderers</strong> and build again. The editor can find shaders by name, but a build only includes the ones the feature refers to.</p>
+
+<h2 id="no-weather">No clouds, light shafts or wind streaks</h2>
+<ul>
+  <li>Cloud shadows need <code>CloudNoise</code> on the Clouds page.</li>
+  <li>God rays need cloud shadows, the sun above <strong>Minimum Sun Height</strong>, and gaps in the clouds. A clear sky has few or none.</li>
+  <li>Wind streaks need <code>PixelWindStreakRenderer</code>, their material, and enough wind strength.</li>
+</ul>
+
+<h2 id="no-splashes">It rains, but drops pass through roofs</h2>
+<p>Use the same settings asset on the renderer feature and on <code>PixelEnvironmentController</code>. With two assets, even identical ones, the renderer does not receive the rain or cloud state. Then check <strong>Occlusion Layers</strong> and <strong>Depth Range</strong> on the Rain page.</p>
+
+<h2 id="no-foam">Shore foam disappeared</h2>
+<p><code>PixelWaterShoreline</code> ignores everything on the water's own layer. If the water and the ground are both on Default, no shore is found. Move the water to its own layer and set <strong>Shore Layers</strong> to the ground and rocks.</p>
+
+<h2 id="no-grass">No grass appears</h2>
+<p>Grass only appears in Play mode. The ground needs a collider on the <strong>Terrain Layer</strong>, and the <strong>Spawn Area</strong> box has to enclose it vertically, because rays start at the top of the box and stop at the bottom.</p>
+
+<h2 id="shadow-teeth">Shadow edges look jagged</h2>
+<p>Set <strong>Shadow Edge Filter</strong> to Tent 5x5 or 7x7. Then shorten the URP asset's <strong>Shadow Distance</strong> or enlarge the shadow map.</p>
+
+<h2 id="report">Still stuck?</h2>
+<p><a href="https://github.com/schyro/PixelPipeline/issues">Open an issue</a> with your Unity version, URP version, rendering path, and a screenshot of the Pixel Renderer Feature.</p>
+
+  </article>
+</div>
+<div class="edge soil"></div><div class="edge rock"></div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>Pixel Pipeline, MIT licensed</span>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/Documentation~/TechnicalReference.md">Technical reference</a>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/schyro/PixelPipeline/issues">Report a problem</a>
+  </div>
+</footer>
+</body>
+</html>

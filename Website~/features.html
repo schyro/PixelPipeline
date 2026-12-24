@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features | Pixel Pipeline</title>
+  <meta name="description" content="What each Pixel Pipeline feature does and how to set it up: resolution, outlines, lighting, grass, foliage, water, weather and camera.">
+  <meta name="theme-color" content="#809da9">
+  <meta property="og:title" content="Features | Pixel Pipeline">
+  <meta property="og:description" content="What each Pixel Pipeline feature does and how to set it up: resolution, outlines, lighting, grass, foliage, water, weather and camera.">
+  <meta property="og:image" content="https://schyro.github.io/PixelPipeline/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preload" href="diorama.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site bar">
+  <a class="home" href="index.html"><img src="images/logo-line.svg" alt="Pixel Pipeline" width="87" height="17"></a>
+  <nav aria-label="Site">
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="features.html" aria-current=page>Features</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="https://github.com/schyro/PixelPipeline">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Features</h1></div><picture><source srcset="images/island.webp" media="(min-width: 1601px), (max-width: 860px)"><img src="images/island-banner.webp" alt="" width="312" height="228"></picture></div>
+<div class="edge"></div>
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <a href="#resolution">Resolution</a>
+    <a href="#outlines">Outlines</a>
+    <a href="#lighting">Lighting and shadows</a>
+    <a href="#weather">Time of day and weather</a>
+    <a href="#grass">Grass</a>
+    <a href="#foliage">Tree foliage</a>
+    <a href="#water">Water</a>
+    <a href="#camera">Isometric camera</a>
+  </nav>
+  <article>
+
+<p class="lead">Everything is set in <strong>Tools &gt; Pixel Pipeline &gt; Settings Window</strong>, with undo and live previews. This page covers what you need day to day. The <a href="https://github.com/schyro/PixelPipeline/blob/main/Documentation~/TechnicalReference.md">technical reference</a> explains every single setting.</p>
+
+<h2 id="resolution">Resolution</h2>
+<p><strong>Internal Height</strong> sets how big a pixel is; the default is 540. Heights that divide your screen height evenly, such as 540, 360 or 270 on a 1080p screen, give every pixel the same size. Keep <strong>Match Camera Aspect</strong> on so pixels stay square.</p>
+<p>Cameras with a camera stack are drawn at screen resolution and sampled down instead. That looks similar but costs more.</p>
+
+<h2 id="outlines">Outlines</h2>
+<p>A dark line marks silhouettes, where depth jumps, and a bright line marks creases, where a surface turns. <strong>Line Darken</strong> and <strong>Crease Brighten</strong> set their strength. If flat floors fill with lines, raise <strong>Grazing Depth Scale</strong>. Grass leaves itself out of the outlines, and foliage can do the same with <strong>Exclude From Outline</strong> on its material.</p>
+<figure>
+  <img id="outline-view" src="images/outline-on.webp" alt="Cabin and trees with outlines" width="960" height="540">
+  <div class="picker" data-for="outline-view" role="group" aria-label="Outlines">
+    <button type="button" aria-pressed="true" data-src="images/outline-on.webp" data-alt="Cabin and trees with outlines">Outlines on</button>
+    <button type="button" aria-pressed="false" data-src="images/outline-off.webp" data-alt="Cabin and trees without outlines">Outlines off</button>
+  </div>
+</figure>
+
+<h2 id="lighting">Lighting and shadows</h2>
+<p><strong>Light Bands</strong> is the number of steps between unlit and fully lit. Point and spot lights step down to a hard ring at their <strong>Range</strong>, and <strong>Intensity</strong> only changes how bright the pool is. <strong>Shadow Steps</strong> at 1 gives a single hard edge.</p>
+<figure class="clip" data-name="the light clip">
+  <div class="screen"><video src="clips/lights.mp4" poster="images/lights.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Night scene with warm light pools on the jetty and a green light circling over the pond"></video><button type="button" aria-label="Play the light clip"></button></div>
+  <figcaption>Two point lights at night. The light reaches grass, sand and water in the same steps.</figcaption>
+</figure>
+<ul>
+  <li>Bands need a Deferred+ or Deferred renderer. Forward renderers keep URP's smooth lighting, but still get pixel shadows and outlines.</li>
+  <li>Banded light has no specular highlights, and transparent materials are not banded.</li>
+  <li>For finer shadow outlines, shorten the URP asset's <strong>Shadow Distance</strong> or enlarge its shadow map.</li>
+</ul>
+
+<h2 id="weather">Time of day and weather</h2>
+<p>The Day &amp; Night page sets the day length, sunrise and sunset, and the light and sky colours. The Weather page sets how cloudy each state is, how fast it changes, and how it dims the light. The current time and weather belong to each scene's <code>PixelEnvironmentController</code>.</p>
+<figure class="clip" data-name="the rain clip">
+  <div class="screen"><video src="clips/rain.mp4" poster="images/rain.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Rain drops landing on the pond, the rocks and the jetty, each with a splash ring"></video><button type="button" aria-label="Play the rain clip"></button></div>
+  <figcaption>Rain lands on roofs, trees and water, and splashes where it lands. No colliders are needed.</figcaption>
+</figure>
+<ul>
+  <li><strong>God rays</strong> fall through gaps in the clouds, so they need cloud shadows and show best in Cloudy weather.</li>
+  <li><strong>Wind</strong> has one direction and strength for clouds, grass, foliage, rain, water and wind streaks.</li>
+  <li>An object stops rain only while part of it is in view of the camera.</li>
+</ul>
+
+<h2 id="grass">Grass</h2>
+<ol>
+  <li>Give the ground a collider. Blades are placed by casting rays down onto it.</li>
+  <li>Add <code>GrassSpawner</code> to an empty GameObject. Assign Unity's built-in <strong>Quad</strong> to <strong>Grass Mesh</strong> and <code>MAT_Grass</code> to <strong>Grass Material</strong>.</li>
+  <li>Set <strong>Terrain Layer</strong> to the ground's layer and size <strong>Spawn Area</strong> so the box contains the ground, in height too.</li>
+  <li>Set <strong>Grass Count</strong> and the blade size, then press Play. Grass is generated at runtime.</li>
+</ol>
+<p>Put <code>MAT_GrassTerrain</code> on the ground to give it the same colour patches as the grass.</p>
+<figure class="clip" data-name="the grass clip">
+  <div class="screen"><video src="clips/grass.mp4" poster="images/grass.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Meadow of billboard grass swaying in the wind"></video><button type="button" aria-label="Play the grass clip"></button></div>
+  <figcaption>Grass patches take their colours from world-space noise.</figcaption>
+</figure>
+
+<h2 id="foliage">Tree foliage</h2>
+<ol>
+  <li>Create an empty GameObject where the tree crown should be and add <code>PixelFoliageCanopy</code>.</li>
+  <li>Assign <code>MAT_Foliage</code> to its MeshRenderer and scale the object to size the crown.</li>
+  <li>Optionally assign a closed, readable mesh as <strong>Canopy Shape</strong>. Adjust <strong>Card Count</strong> and <strong>Card Size</strong> for density.</li>
+</ol>
+<figure><img src="images/foliage.webp" alt="Tree with a crown of leaf cards beside low-poly trees" width="960" height="540" loading="lazy"><figcaption>The middle tree has a foliage canopy around its low-poly crown.</figcaption></figure>
+<div class="note"><p>Materials inside an installed package are read-only. Duplicate <code>MAT_Grass</code> or <code>MAT_Foliage</code> into your <code>Assets</code> folder to change their colours.</p></div>
+
+<h2 id="water">Water</h2>
+<ol>
+  <li>Create a material with the <code>PixelPipeline/Water</code> shader and put it on a flat, subdivided mesh.</li>
+  <li>Turn on <strong>Opaque Texture</strong> on the URP asset, with <strong>Opaque Downsampling</strong> at None.</li>
+  <li>Set the colours, foam, glints and waves on the Water page. All water in the scene shares them.</li>
+</ol>
+<figure class="clip" data-name="the water clip">
+  <div class="screen"><video src="clips/water.mp4" poster="images/water.webp" width="1280" height="720" muted loop playsinline preload="none" aria-label="Pond with depth bands, moving surface lines, shore foam and small glints"></video><button type="button" aria-label="Play the water clip"></button></div>
+  <figcaption>Depth bands, shore foam and surface lines on the demo pond.</figcaption>
+</figure>
+<h3>Even foam on every shore</h3>
+<p>Without extra setup, foam is estimated from depth and mostly follows banks that face the camera. For foam of equal width everywhere, put the water on its own layer, add <code>PixelWaterShoreline</code> to it, and set <strong>Shore Layers</strong> to the layers of the ground and rocks. Leave out underwater plants and fish, or foam can appear around them.</p>
+<h3>Reflections</h3>
+<p>Add <code>PixelWaterPlanarReflection</code> to the water and assign the settings asset. It renders the scene a second time, and it skips the water's own layer, so the water needs a layer of its own here as well. A scene can have one reflecting water height.</p>
+
+<h2 id="camera">Isometric camera</h2>
+<ol>
+  <li>Create an empty pivot, with an orthographic Camera as its child.</li>
+  <li>Add <code>PixelPerfectIsometricCamera</code> to the pivot. Assign the settings asset, the camera, and optionally a target to follow.</li>
+</ol>
+<p>The camera moves in whole pixels so the image does not shimmer, and the leftover fraction is added back when the image is scaled up. Drag with the right mouse button to orbit and use the wheel to zoom; each can be turned off.</p>
+
+  </article>
+</div>
+<div class="edge soil"></div><div class="edge rock"></div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>Pixel Pipeline, MIT licensed</span>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/Documentation~/TechnicalReference.md">Technical reference</a>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/schyro/PixelPipeline/issues">Report a problem</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started | Pixel Pipeline</title>
+  <meta name="description" content="Install Pixel Pipeline, set up the URP renderer, add day/night and weather, and try the demo scene.">
+  <meta name="theme-color" content="#809da9">
+  <meta property="og:title" content="Getting started | Pixel Pipeline">
+  <meta property="og:description" content="Install Pixel Pipeline, set up the URP renderer, add day/night and weather, and try the demo scene.">
+  <meta property="og:image" content="https://schyro.github.io/PixelPipeline/images/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preload" href="diorama.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site bar">
+  <a class="home" href="index.html"><img src="images/logo-line.svg" alt="Pixel Pipeline" width="87" height="17"></a>
+  <nav aria-label="Site">
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html" aria-current=page>Getting started</a>
+    <a href="features.html">Features</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="https://github.com/schyro/PixelPipeline">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="band"><div class="wrap"><h1>Getting started</h1></div><picture><source srcset="images/island.webp" media="(min-width: 1601px), (max-width: 860px)"><img src="images/island-banner.webp" alt="" width="312" height="228"></picture></div>
+<div class="edge"></div>
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <a href="#install">Install the package</a>
+    <a href="#renderer">Set up the renderer</a>
+    <a href="#environment">Add day, night and weather</a>
+    <a href="#demo">Try the demo</a>
+  </nav>
+  <article>
+
+<p class="lead">Install the package, connect it to your URP renderer, then add weather and scenery if you want them.</p>
+
+<h2 id="install">Install the package</h2>
+<p>In Unity, open <strong>Window &gt; Package Manager</strong>, choose <strong>+ &gt; Install package from git URL</strong>, and enter:</p>
+<div class="code"><pre><code>https://github.com/schyro/PixelPipeline.git</code></pre></div>
+<p>URP and the Input System are installed with it.</p>
+
+<h2 id="renderer">Set up the renderer</h2>
+<ol>
+  <li>Create a settings asset with <strong>Assets &gt; Create &gt; Rendering &gt; Pixel Pipeline Settings</strong>.</li>
+  <li>Select your URP renderer asset and set <strong>Rendering Path</strong> to <strong>Deferred+</strong>.</li>
+  <li>Add <strong>Pixel Renderer Feature</strong> to the renderer and assign the settings asset to it.</li>
+  <li>Run <strong>Tools &gt; Pixel Pipeline &gt; Configure Renderers</strong>. It assigns the shaders a build needs, adds URP's Screen Space Shadows feature, and raises the shadow map to at least 2048.</li>
+  <li>On the URP asset, turn on <strong>Opaque Texture</strong> with <strong>Opaque Downsampling</strong> at None if you use water.</li>
+</ol>
+<p>The Game view now renders as pixel art. To see it in the Scene view as well, turn on <strong>Render Scene View</strong> on the Resolution page.</p>
+<div class="note"><p><strong>Do not leave the settings slot empty.</strong> Without an asset the feature does nothing, and water becomes fully transparent.</p></div>
+
+<h2 id="environment">Add day, night and weather</h2>
+<ol>
+  <li>Add <code>PixelEnvironmentController</code> to an empty GameObject. Assign the same settings asset the renderer uses, the sun light, the camera, and optionally a moon light.</li>
+  <li>Open <strong>Tools &gt; Pixel Pipeline &gt; Settings Window</strong> and assign the package assets below.</li>
+  <li>Add <code>PixelRainRenderer</code> and <code>PixelWindStreakRenderer</code> to the same GameObject and assign the controller to each.</li>
+</ol>
+<div class="table"><table>
+  <tr><th>Settings page</th><th>Assign</th></tr>
+  <tr><td>Clouds</td><td><code>Textures/CloudNoise</code></td></tr>
+  <tr><td>Rain</td><td><code>Materials/MAT_PixelRain</code> and <code>Materials/MAT_RainSplash</code></td></tr>
+  <tr><td>Wind Streaks</td><td><code>Materials/MAT_WindStreaks</code></td></tr>
+</table></div>
+<h3>Change the weather from a script</h3>
+<div class="code"><pre><code>using PixelPipeline.Runtime;
+using UnityEngine;
+
+public sealed class StormTrigger : MonoBehaviour
+{
+    [SerializeField] private PixelEnvironmentController environment;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        environment.SetTime(18f);
+        environment.SetWeather(PixelWeatherState.Rain);
+    }
+}</code></pre></div>
+<p>Weather blends over time: clouds build first, then the rain starts. Pass <code>immediate: true</code> to switch at once. Set <code>TimePassing</code> to stop or start the clock.</p>
+
+<h2 id="demo">Try the demo</h2>
+<ol>
+  <li>In the Package Manager, select <strong>Pixel Pipeline</strong>, open <strong>Samples</strong>, and import <strong>Demo</strong>.</li>
+  <li>Assign <code>PixelPipelineDemoSettings</code> to the Pixel Renderer Feature on your renderer.</li>
+  <li>Open <code>PixelPipelineDemo.unity</code> and press Play.</li>
+</ol>
+<dl class="facts">
+  <dt>1, 2, 3</dt><dd>Sunny, Cloudy, Rain</dd>
+  <dt>T</dt><dd>Pause or resume the clock</dd>
+  <dt>Right mouse drag</dt><dd>Orbit</dd>
+  <dt>Mouse wheel</dt><dd>Zoom</dd>
+</dl>
+
+  </article>
+</div>
+<div class="edge soil"></div><div class="edge rock"></div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>Pixel Pipeline, MIT licensed</span>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/Documentation~/TechnicalReference.md">Technical reference</a>
+    <a href="https://github.com/schyro/PixelPipeline/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/schyro/PixelPipeline/issues">Report a problem</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,212 @@
+/* The page is a cut through the demo island: sky on top, then grass, soil, clay and rock.
+   Every colour is taken from a rendered frame. Steps and edges are multiples of 8px. */
+@font-face { font-family: Diorama; src: url(diorama.woff) format("woff"); font-display: swap; }
+:root {
+  --sky: #809da9; --sky-ink: #0d1a20;
+  --soil: #3a281e; --clay: #281d19; --rock: #171415;
+  --text: #f4e8d3; --soft: #cdbba2; --rule: #5c4536;
+  --sun: #ffcf6b; --sun-ink: #2a1a08; --leaf: #b4d468;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--rock); scroll-padding-top: 24px; }
+body { margin: 0; color: var(--text); font: 18px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: var(--soil); }
+img, video { display: block; width: 100%; height: auto; }
+a { color: var(--leaf); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a:hover { color: var(--sun); }
+:focus-visible { outline: 4px solid var(--sun); outline-offset: 4px; }
+::selection { background: var(--sun); color: var(--sun-ink); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--sun); color: var(--sun-ink); padding: 8px 16px; }
+
+h1, h2, h3 { font-family: Diorama, ui-monospace, monospace; font-weight: 400; line-height: 1.22; margin: 0; text-wrap: balance; }
+h2 { font-size: 45px; }
+h3 { font-size: 27px; }
+p { margin: 0 0 16px; }
+strong { color: #fff; }
+
+.btn, button { font: 600 17px/1.2 "Segoe UI", system-ui, sans-serif; border: 0; border-radius: 0; cursor: pointer; }
+.btn { display: inline-block; padding: 16px 24px; text-decoration: none; background: var(--sun); color: var(--sun-ink); box-shadow: inset 0 -6px #d98d3c; }
+.btn:hover { background: #ffe09a; color: var(--sun-ink); }
+.btn:active { box-shadow: none; transform: translateY(4px); }
+.btn.quiet { background: #0d1a20; color: #fff; box-shadow: inset 0 -6px #26404c; }
+.btn.quiet:hover { background: #1b303a; }
+
+/* Header, over the sky on every page */
+header.site { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; padding: 20px clamp(20px, 4vw, 56px); color: var(--sky-ink); }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; font-size: 17px; padding: 8px 0; border-bottom: 4px solid transparent; }
+header.site nav { display: flex; flex-wrap: wrap; gap: 0 28px; margin-left: auto; }
+header.site a:hover, header.site a[aria-current] { border-color: currentColor; }
+header.site .home { border: 0; }
+header.site .home img { width: auto; height: 34px; }
+
+/* On documentation pages the menu has a row of its own */
+header.site.bar { position: relative; background: #17303a; color: var(--text); padding-top: 12px; padding-bottom: 12px; }
+
+/* Edges between layers */
+.edge { height: 72px; background: url(images/edge-grass.svg) 50% 100% repeat-x, linear-gradient(var(--soil), var(--soil)) 0 100% / 100% 10px no-repeat; box-shadow: 0 2px var(--soil); margin-top: -72px; position: relative; z-index: 2; pointer-events: none; }
+.edge.soil, .edge.rock { height: 64px; margin-top: 0; box-shadow: none; }
+.edge.soil { background: var(--soil) url(images/edge-soil.svg) 50% 100% repeat-x; }
+.edge.rock { background: var(--clay) url(images/edge-rock.svg) 50% 100% repeat-x; }
+
+/* Hero. The island and the logo are shown at whole multiples of their own pixels. */
+.hero { position: relative; min-height: min(100svh, 940px); background: var(--sky); color: var(--sky-ink); overflow: hidden; display: grid; align-items: center; }
+.hero > .wrap { width: 100%; max-width: 1480px; padding-top: 96px; padding-bottom: 112px; display: flex; align-items: center; justify-content: space-between; gap: 32px; position: relative; }
+.hero .copy { flex: 0 1 460px; }
+.hero h1 img { width: 350px; height: auto; }
+.hero .copy p { font-size: 21px; line-height: 1.45; max-width: 21em; text-wrap: balance; margin: 32px 0 28px; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.island { flex: none; }
+.island img { width: 832px; image-rendering: pixelated; }
+.cloud { position: absolute; image-rendering: pixelated; width: auto; }
+.cloud.one { height: 60px; top: 13%; left: 34%; }
+.cloud.two { height: 40px; top: 76%; left: 41%; }
+.cloud.three { height: 60px; top: 24%; left: 88%; }
+@media (prefers-reduced-motion: no-preference) {
+  .island img { animation: float 6s steps(4, jump-none) infinite alternate; }
+  .cloud { animation: drift 90s linear infinite; }
+  .cloud.two { animation-duration: 130s; }
+}
+@keyframes float { to { transform: translateY(-12px); } }
+@keyframes drift { 0% { transform: none; } 50% { transform: translateX(160px); } 100% { transform: none; } }
+
+/* Content */
+.wrap { max-width: 1200px; margin: auto; padding: 0 clamp(20px, 4vw, 40px); }
+.intro { padding: 88px 0 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 64px; align-items: end; }
+.intro p { margin: 0; color: var(--soft); max-width: 34em; }
+.big { font-size: 72px; line-height: 1.12; }
+.clay { background: var(--clay); }
+.rock { background: var(--rock); }
+
+/* 3D against pixels */
+.compare { position: relative; aspect-ratio: 9 / 5; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: ew-resize; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.compare .px { image-rendering: pixelated; }
+.compare .line { position: absolute; inset: 0; background: var(--sun); }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; margin: 0; }
+.compare .grip { position: absolute; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; background: var(--sun); color: var(--sun-ink); display: grid; place-items: center; box-shadow: inset 0 -6px #d98d3c, 0 0 0 4px var(--sun-ink); pointer-events: none; }
+.compare input:focus-visible ~ .grip { outline: 4px solid #fff; outline-offset: 6px; }
+.compare .grip svg { width: 32px; height: 20px; fill: currentColor; }
+.compare .tag { position: absolute; top: 16px; padding: 6px 12px; background: #0d1a20; color: #fff; font-weight: 600; font-size: 16px; pointer-events: none; }
+.tag.a { left: 16px; } .tag.b { right: 16px; }
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 20px 0 88px; }
+.picker span { margin-right: 8px; color: var(--soft); }
+.picker button { padding: 12px 18px; background: var(--rule); color: var(--text); }
+.picker button:hover { background: #75593f; }
+.picker button[aria-pressed="true"] { background: var(--leaf); color: #1a2408; }
+
+/* Clips */
+.clips { display: grid; grid-template-columns: repeat(12, 1fr); gap: 56px 32px; padding-bottom: 96px; }
+.clip { margin: 0; position: relative; }
+.clip .screen { position: relative; }
+.clip button { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; display: grid; place-items: center; opacity: 0; }
+.clip .screen:hover button, .clip button:focus-visible, .clip button[data-paused] { opacity: 1; }
+@media (hover: none) { .clip button { opacity: 1; } }
+.clip figcaption { padding-top: 18px; color: var(--soft); max-width: 36em; }
+.clip figcaption h3 { color: var(--text); margin-bottom: 6px; }
+.clip figcaption p { margin: 0; }
+.c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; }
+.c5 .screen, .c7 .screen { height: 360px; overflow: hidden; }
+.c5 video, .c7 video { height: 100%; object-fit: cover; }
+
+/* Install */
+.install { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; padding-top: 72px; padding-bottom: 96px; }
+.install .btn { margin-top: 8px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 16px 0; }
+dl.facts dt { font-weight: 600; color: #fff; }
+dl.facts dd { margin: 0; color: var(--soft); }
+
+.code { display: flex; background: #110e0e; margin: 16px 0 20px; min-width: 0; }
+.code pre { margin: 0; padding: 18px 20px; overflow-x: auto; flex: 1; min-width: 0; }
+.code button { background: var(--rule); color: var(--text); padding: 0 20px; flex: none; }
+.code button:hover { background: #75593f; }
+code { font: 0.88em/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+:not(pre) > code { background: #110e0e80; color: var(--sun); padding: 2px 6px; overflow-wrap: anywhere; }
+
+/* Documentation pages */
+/* A window onto the island, centred on the cabin and the pond. The tips are cut off by its edges. */
+.band { position: relative; height: 400px; overflow: hidden; background: var(--sky); color: var(--sky-ink); --size: 832px; --title: 560px; }
+.band .wrap { position: relative; z-index: 1; height: 328px; display: flex; align-items: center; }
+.band h1 { font-size: 54px; }
+.band img { position: absolute; width: var(--size); max-width: none; top: -110px; left: max(68% - var(--size) / 2, max(0px, 50% - 600px) + var(--title)); image-rendering: pixelated; }
+.docs { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 64px; padding-top: 32px; padding-bottom: 96px; }
+.toc { position: sticky; top: 24px; align-self: start; font-size: 16px; }
+.toc a { display: block; padding: 6px 0 6px 16px; color: var(--soft); text-decoration: none; border-left: 4px solid var(--rule); }
+.toc a:hover { color: var(--sun); }
+.toc a[aria-current] { color: #fff; border-color: var(--leaf); }
+article { max-width: 760px; }
+article h2 { font-size: 36px; margin: 72px 0 14px; }
+article h3 { margin: 36px 0 8px; }
+article li { margin-bottom: 8px; }
+.lead { font-size: 21px; line-height: 1.5; color: var(--soft); }
+article figure { margin: 28px 0; }
+article figure figcaption { color: var(--soft); font-size: 16px; padding-top: 10px; }
+article .clip button { bottom: 12px; }
+article .picker { padding: 12px 0 0; }
+.note { background: var(--clay); padding: 20px 24px; margin: 24px 0; box-shadow: inset 0 6px var(--leaf); }
+.note p:last-child { margin: 0; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 2px solid var(--rule); }
+th { color: var(--soft); font-weight: 600; font-size: 16px; }
+td:first-child { font-weight: 600; min-width: 130px; }
+
+footer { background: var(--rock); color: #a89c92; font-size: 16px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-top: 32px; padding-bottom: 48px; }
+footer span { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 1320px), (max-height: 780px) { .island img { width: 624px; image-rendering: auto; } }
+@media (max-width: 1140px) {
+  .hero { min-height: 0; }
+  .hero > .wrap { flex-direction: column; align-items: flex-start; padding-top: 112px; }
+  .hero .copy { flex: none; max-width: 100%; }
+  .island { align-self: center; }
+}
+@media (max-width: 700px) {
+  .hero h1 img { width: 250px; }
+  .hero .copy p { font-size: 19px; margin: 24px 0; }
+  .island img { width: 416px; margin: 0 -40px; image-rendering: pixelated; }
+  .cloud.one { left: 60%; top: 9%; } .cloud.three { display: none; }
+}
+@media (max-width: 860px) {
+  h2 { font-size: 36px; }
+  .big { font-size: 45px; }
+  .intro, .install { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding-top: 64px; }
+  .clips { grid-template-columns: minmax(0, 1fr); }
+  .c12, .c7, .c5 { grid-column: auto; }
+  .c5 .screen, .c7 .screen { height: auto; }
+  .docs { display: block; }
+  .toc { position: static; margin-bottom: 40px; }
+}
+@media (max-width: 700px) {
+  body { font-size: 17px; }
+  header.site { padding-top: 14px; gap: 0; }
+  header.site a { font-size: 16px; padding: 4px 0; }
+  .picker span { width: 100%; }
+  header.site nav { margin-left: 0; gap: 0 20px; width: 100%; }
+  .compare { aspect-ratio: 1; }
+  .compare img { object-fit: cover; object-position: 60% 50%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background .12s; }
+}
+@media (max-width: 1600px) {
+  .band { height: 336px; --size: 624px; --title: 540px; }
+  .band .wrap { height: 264px; }
+  .band img { top: -74px; }
+}
+@media (max-width: 1100px) {
+  .band { --title: 440px; }
+  .band h1 { font-size: 45px; }
+}
+@media (max-width: 860px) {
+  .band { height: 368px; --size: 416px; }
+  .band .wrap { height: auto; padding-top: 24px; }
+  .band h1 { font-size: 36px; }
+  .band img { top: 68px; left: calc(50% - var(--size) / 2); }
+}
+@media (max-width: 360px) {
+  .band h1 { font-size: 27px; }
+}
