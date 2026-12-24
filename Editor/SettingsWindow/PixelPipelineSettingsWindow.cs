@@ -24,10 +24,19 @@ namespace PixelPipeline.Editor
             // Paths into the asset. A path to a nested settings class lists that class's fields.
             public string[] Properties;
             public Func<PixelPipelineSettings, SerializedObject, SettingsPreview> Preview;
+            // The page about the project rather than the asset, which also works without an asset.
+            public bool IsSetup;
         }
 
         private static readonly Page[] Pages =
         {
+            new()
+            {
+                Group = "Project",
+                Title = "Setup",
+                Description = "What the project needs before the pipeline works, on every quality level. Fixes can be undone.",
+                IsSetup = true
+            },
             new()
             {
                 Group = "Rendering",
@@ -153,8 +162,26 @@ namespace PixelPipeline.Editor
             window.Show();
         }
 
+        public static void OpenSetup()
+        {
+            Open(null);
+            GetWindow<PixelPipelineSettingsWindow>().ShowPage(Array.FindIndex(Pages, page => page.IsSetup));
+        }
+
+        private void OnEnable()
+        {
+            Undo.undoRedoPerformed += RefreshSetup;
+        }
+
+        // The project may have been changed elsewhere in the meantime.
+        private void OnFocus()
+        {
+            RefreshSetup();
+        }
+
         private void OnDisable()
         {
+            Undo.undoRedoPerformed -= RefreshSetup;
             ReleasePreview();
         }
 
@@ -262,12 +289,18 @@ namespace PixelPipeline.Editor
             ReleasePreview();
             _content.Clear();
 
+            if (Pages[selectedPage].IsSetup)
+            {
+                ShowSetup(Pages[selectedPage]);
+                return;
+            }
+
             if (settings == null)
             {
                 var empty = new VisualElement();
                 empty.AddToClassList("pp-empty");
                 empty.Add(new HelpBox(
-                    "No Pixel Pipeline Settings asset was found. Create one with Assets > Create > Rendering > Pixel Pipeline Settings, then pick it above.",
+                    "No Pixel Pipeline Settings asset was found. The Setup page creates one.",
                     HelpBoxMessageType.Info));
                 _content.Add(empty);
                 return;
@@ -299,6 +332,79 @@ namespace PixelPipeline.Editor
             container.TrackSerializedObjectValue(_serializedSettings, _ => OnSettingsChanged());
             _content.Add(container);
             _content.scrollOffset = Vector2.zero;
+        }
+
+        private void RefreshSetup()
+        {
+            if (_content != null && Pages[selectedPage].IsSetup)
+                ShowPage(selectedPage);
+        }
+
+        private void ShowSetup(Page page)
+        {
+            var container = new VisualElement();
+            container.AddToClassList("pp-page");
+            var title = new Label(page.Title);
+            title.AddToClassList("pp-page__title");
+            container.Add(title);
+            var description = new Label(page.Description);
+            description.AddToClassList("pp-page__description");
+            container.Add(description);
+
+            List<PixelPipelineSetup.Check> checks = PixelPipelineSetup.Evaluate();
+            int open = checks.FindAll(check => !check.Passed).Count;
+            var summary = new VisualElement();
+            summary.AddToClassList("pp-row");
+            var state = new Label(open == 0 ? "Everything is set up." : $"{open} of {checks.Count} need attention.");
+            state.AddToClassList("pp-setup__summary");
+            summary.Add(state);
+            var fixAll = new Button(() => ApplyFix(PixelPipelineSetup.FixAll)) { text = "Fix All" };
+            fixAll.SetEnabled(checks.Exists(check => !check.Passed && check.Fix != null));
+            summary.Add(fixAll);
+            container.Add(summary);
+
+            foreach (PixelPipelineSetup.Check check in checks)
+                container.Add(CreateCheckRow(check));
+
+            _content.Add(container);
+        }
+
+        private VisualElement CreateCheckRow(PixelPipelineSetup.Check check)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("pp-check");
+
+            var icon = new Image { image = EditorGUIUtility.IconContent(check.Passed ? "TestPassed" : "console.warnicon.sml").image };
+            icon.AddToClassList("pp-check__icon");
+            row.Add(icon);
+
+            var text = new VisualElement();
+            text.AddToClassList("pp-check__text");
+            var title = new Label(check.Title);
+            title.AddToClassList("pp-check__title");
+            text.Add(title);
+            if (!check.Passed)
+            {
+                var problem = new Label(check.Problem);
+                problem.AddToClassList("pp-check__problem");
+                text.Add(problem);
+            }
+
+            row.Add(text);
+            if (!check.Passed && check.Fix != null)
+                row.Add(new Button(() => ApplyFix(check.Fix)) { text = "Fix" });
+            return row;
+        }
+
+        private void ApplyFix(Action fix)
+        {
+            fix();
+            AssetDatabase.SaveAssets();
+            if (settings == null)
+                SetSettings(FindDefaultSettings());
+            else
+                RefreshSetup();
+            InternalEditorUtility.RepaintAllViews();
         }
 
         private static void AddProperty(VisualElement container, SerializedProperty property)
@@ -338,7 +444,7 @@ namespace PixelPipeline.Editor
             _preview = null;
         }
 
-        private static PixelPipelineSettings FindDefaultSettings()
+        internal static PixelPipelineSettings FindDefaultSettings()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:PixelPipelineSettings"))
             {

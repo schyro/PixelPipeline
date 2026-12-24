@@ -48,6 +48,8 @@ namespace PixelPipeline.Runtime
         private const int StencilMaterialLit = 0b_0010_0000;
         private const int StencilMaterialSimpleLit = 0b_0100_0000;
 
+        internal PixelPipelineSettings Settings => settings;
+
         // URP has no render scale of its own per camera, so the pipeline asset's is replaced for
         // the length of one camera and put back when that camera is done.
         private static readonly List<PixelRendererFeature> Features = new();

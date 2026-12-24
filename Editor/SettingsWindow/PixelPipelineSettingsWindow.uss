@@ -168,6 +168,42 @@
     font-size: 10px;
 }
 
+.pp-setup__summary {
+    flex-grow: 1;
+    -unity-font-style: bold;
+}
+
+.pp-check {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 4px;
+    padding: 6px 4px;
+    border-top-width: 1px;
+    border-top-color: var(--unity-colors-default-border);
+}
+
+.pp-check__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.pp-check__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.pp-check__title {
+    -unity-font-style: bold;
+}
+
+.pp-check__problem {
+    white-space: normal;
+    opacity: 0.8;
+    margin-top: 2px;
+}
+
 .pp-empty {
     flex-grow: 1;
     align-items: center;
