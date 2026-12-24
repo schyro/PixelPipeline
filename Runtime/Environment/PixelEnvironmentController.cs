@@ -28,6 +28,7 @@ namespace PixelPipeline.Runtime
         [SerializeField, HideInInspector] private PixelPipelineSettings stateProfile;
 
         private static PixelEnvironmentController _active;
+        private static bool _warnedOtherSettings;
         private float _cloudCoverage;
         private float _rainAmount;
         private float _daylight = 1f;
@@ -54,6 +55,7 @@ namespace PixelPipeline.Runtime
                 Debug.LogWarning("[PixelPipeline] Multiple environment controllers are active. The latest one will drive rendering.", this);
 
             _active = this;
+            _warnedOtherSettings = false;
             InitialiseRuntimeState();
             Tick(0f, false);
         }
@@ -151,6 +153,16 @@ namespace PixelPipeline.Runtime
         {
             if (_active != null && _active.isActiveAndEnabled && _active.settings == profile)
                 return _active._state;
+
+            if (_active != null && _active.isActiveAndEnabled && _active.settings != null && !_warnedOtherSettings)
+            {
+                _warnedOtherSettings = true;
+                Debug.LogWarning(
+                    $"[PixelPipeline] The renderer draws with '{profile.name}' but this environment controller uses " +
+                    $"'{_active.settings.name}'. Clouds and god rays do not follow the controller's weather, and it " +
+                    "does not rain. Assign the same settings asset to both.",
+                    _active);
+            }
 
             PixelWeatherSettings weather = profile.Environment.Weather;
             float coverage = weather.GetCoverage(weather.InitialWeather);
