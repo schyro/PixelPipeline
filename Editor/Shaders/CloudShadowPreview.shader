@@ -50,14 +50,14 @@ Shader "Hidden/PixelPipeline/Editor/CloudShadowPreview"
             {
                 float2 groundXZ = _PreviewArea.xy + (input.uv - 0.5) * _PreviewArea.z;
                 float3 groundWS = float3(groundXZ.x, _PreviewArea.w, groundXZ.y);
-                float transmission = PixelPipelineCloudTransmission(groundWS);
+                float transmission = PixelPipelineCloudLight(groundWS);
                 half3 color = lerp(_PreviewShadowColor.rgb, _PreviewLitColor.rgb, transmission);
 
                 // GodRayGap in GodRays.shader.
                 if (_PreviewGap.x > 0.5)
                 {
-                    float here = PixelPipelineCloudShapeLod(groundWS, _PreviewGapLods.y);
-                    float around = PixelPipelineCloudShapeLod(groundWS, _PreviewGapLods.x);
+                    float here = PixelPipelineCloudOpenness(groundWS, _PreviewGapLods.y);
+                    float around = PixelPipelineCloudOpenness(groundWS, _PreviewGapLods.x);
                     float gap = smoothstep(_PreviewGap.y, _PreviewGap.y + _PreviewGap.z, here - around);
                     color = lerp(color, _PreviewGapColor.rgb, gap * 0.85);
                 }

@@ -33,7 +33,7 @@ Shader "Hidden/PixelPipeline/CloudShadows"
                 #endif
 
                 float3 worldPosition = ComputeWorldSpacePosition(uv, deviceDepth, UNITY_MATRIX_I_VP);
-                color.rgb *= PixelPipelineCloudTransmission(worldPosition);
+                color.rgb *= PixelPipelineCloudLight(worldPosition);
                 return color;
             }
             ENDHLSL

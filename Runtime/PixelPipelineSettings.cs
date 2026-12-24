@@ -95,21 +95,9 @@ namespace PixelPipeline.Runtime
         public float CreaseNormalHigh => creaseNormalHigh;
 
         private static readonly int CloudNoiseId = Shader.PropertyToID("_CloudNoise");
-        private static readonly int CloudScaleId = Shader.PropertyToID("_CloudScale");
-        private static readonly int CloudWorldYId = Shader.PropertyToID("_CloudWorldY");
-        private static readonly int CloudSpeedId = Shader.PropertyToID("_CloudSpeed");
-        private static readonly int CloudTimeId = Shader.PropertyToID("_CloudTime");
-        private static readonly int CloudContrastId = Shader.PropertyToID("_CloudContrast");
-        private static readonly int CloudThresholdId = Shader.PropertyToID("_CloudThreshold");
-        private static readonly int CloudCoverageId = Shader.PropertyToID("_CloudCoverage");
-        private static readonly int CloudCoverageInfluenceId = Shader.PropertyToID("_CloudCoverageInfluence");
-        private static readonly int CloudDirectionId = Shader.PropertyToID("_CloudDirection");
-        private static readonly int CloudProjectionDirectionId = Shader.PropertyToID("_CloudLightDirection");
-        private static readonly int CloudShadowMinimumId = Shader.PropertyToID("_CloudShadowMin");
-        private static readonly int CloudShadowStrengthId = Shader.PropertyToID("_CloudShadowStrength");
-        private static readonly int CloudDivergenceAngleId = Shader.PropertyToID("_CloudDivergeAngle");
-        private static readonly int CloudPowerId = Shader.PropertyToID("_CloudPower");
-        private static readonly int CloudShadowStepsId = Shader.PropertyToID("_CloudShadowSteps");
+        private static readonly int CloudLayerId = Shader.PropertyToID("_CloudLayer");
+        private static readonly int CloudDriftId = Shader.PropertyToID("_CloudDrift");
+        private static readonly int CloudCoverId = Shader.PropertyToID("_CloudCover");
         private static readonly int PixelShadowStepsId = Shader.PropertyToID("_PixelShadowSteps");
         private static readonly int PixelShadowEdgeBiasId = Shader.PropertyToID("_PixelShadowEdgeBias");
         private static readonly int PixelShadowFilterId = Shader.PropertyToID("_PixelShadowFilter");
@@ -158,27 +146,38 @@ namespace PixelPipeline.Runtime
             PixelCloudSettings clouds = Environment.Clouds;
             PixelWindSettings wind = Environment.Wind;
             Shader.SetGlobalTexture(CloudNoiseId, clouds.Noise);
-            Shader.SetGlobalFloat(CloudScaleId, Mathf.Max(0.001f, clouds.Scale));
-            Shader.SetGlobalFloat(CloudWorldYId, clouds.WorldHeight);
-            Shader.SetGlobalFloat(CloudSpeedId, clouds.Speed * wind.Strength);
-            Shader.SetGlobalFloat(CloudTimeId, Application.isPlaying ? Time.time : Time.realtimeSinceStartup);
-            Shader.SetGlobalFloat(CloudContrastId, Mathf.Max(0.01f, clouds.Contrast));
-            Shader.SetGlobalFloat(CloudThresholdId, clouds.Threshold);
-            Shader.SetGlobalFloat(CloudCoverageId, runtimeState.CloudCoverage);
-            Shader.SetGlobalFloat(CloudCoverageInfluenceId, clouds.CoverageInfluence);
-            Shader.SetGlobalFloat(CloudShadowMinimumId, clouds.ShadowMinimum);
-            Shader.SetGlobalFloat(CloudShadowStrengthId, EnableCloudShadows ? clouds.ShadowStrength : 0f);
-            Shader.SetGlobalFloat(CloudDivergenceAngleId, clouds.DivergenceAngle);
-            Shader.SetGlobalFloat(CloudPowerId, clouds.Power);
-            Shader.SetGlobalFloat(CloudShadowStepsId, clouds.ShadowSteps);
 
+            // Light that runs along the ground never comes down through the layer.
+            Vector3 light = clouds.ProjectionDirection.normalized;
+            bool usable = EnableCloudShadows && light.y < -0.05f;
+            Shader.SetGlobalVector(CloudLayerId, usable
+                ? new Vector4(light.x / -light.y, light.z / -light.y, clouds.WorldHeight, 1f / clouds.Scale)
+                : Vector4.zero);
+
+            // The noise repeats every whole UV, so only the fraction matters, and keeping it small
+            // keeps the movement smooth however long the game has been running.
+            double time = Application.isPlaying ? Time.timeAsDouble : Time.realtimeSinceStartupAsDouble;
+            double travel = time * clouds.Speed * wind.Strength;
             Vector2 direction = wind.NormalizedDirection;
-            Vector3 projection = clouds.ProjectionDirection.sqrMagnitude > 0.0001f
-                ? clouds.ProjectionDirection.normalized
-                : new Vector3(0.2f, -1f, 0.2f).normalized;
+            // The finer layer lags behind, so the clouds keep changing shape. Its UVs are turned and
+            // scaled in CloudCommon.hlsl, and its travel has to be turned and scaled with them.
+            double lag = travel * 0.6 * 2.3;
+            Shader.SetGlobalVector(CloudDriftId, new Vector4(
+                Fraction(-direction.x * travel),
+                Fraction(-direction.y * travel),
+                Fraction(-(0.8 * direction.x - 0.6 * direction.y) * lag),
+                Fraction(-(0.6 * direction.x + 0.8 * direction.y) * lag)));
 
-            Shader.SetGlobalVector(CloudDirectionId, new Vector4(direction.x, direction.y, 0f, 0f));
-            Shader.SetGlobalVector(CloudProjectionDirectionId, projection);
+            float cover = clouds.EvaluateCover(runtimeState.CloudCoverage);
+            // Fair-weather clouds are thin; a closed sky lets the least light through.
+            float strength = clouds.ShadowStrength * Mathf.Lerp(0.55f, 1f, cover);
+            Shader.SetGlobalVector(CloudCoverId, new Vector4(
+                cover, clouds.EdgeSoftness, strength, clouds.ShadowSteps));
+        }
+
+        private static float Fraction(double value)
+        {
+            return (float)(value - System.Math.Floor(value));
         }
 
         /// <summary>

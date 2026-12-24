@@ -64,8 +64,8 @@ Shader "Hidden/PixelPipeline/GodRays"
             // Clear here but clouded around: how much of a gap in the clouds this ground point sits in.
             float GodRayGap(float3 groundWS)
             {
-                float here = PixelPipelineCloudShapeLod(groundWS, _GodRayMask.w);
-                float around = PixelPipelineCloudShapeLod(groundWS, _GodRayMask.z);
+                float here = PixelPipelineCloudOpenness(groundWS, _GodRayMask.w);
+                float around = PixelPipelineCloudOpenness(groundWS, _GodRayMask.z);
                 return smoothstep(_GodRayMask.x, _GodRayMask.x + _GodRayMask.y, here - around);
             }
 

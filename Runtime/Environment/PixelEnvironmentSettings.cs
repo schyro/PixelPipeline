@@ -215,14 +215,14 @@ namespace PixelPipeline.Runtime
         [SerializeField, Min(0.001f)] private float scale = 45f;
         [SerializeField] private float worldHeight = 20f;
         [SerializeField, Min(0f)] private float speed = 0.01f;
-        [SerializeField, Min(0.01f)] private float contrast = 4f;
-        [SerializeField, Range(-1f, 1f)] private float threshold = 0.485f;
-        [SerializeField, Range(0f, 1f)] private float coverageInfluence = 0.479f;
+        [Tooltip("Weather cloud coverage up to which the sky stays clear.")]
+        [SerializeField, Range(0f, 1f)] private float clearCoverage = 0.15f;
+        [Tooltip("Weather cloud coverage from which the sky is closed. Between the two, the covered share of the ground grows evenly.")]
+        [SerializeField, Range(0f, 1f)] private float overcastCoverage = 0.9f;
+        [Tooltip("How gradually a cloud's shadow fades in from its edge. Low values cut hard shapes.")]
+        [SerializeField, Range(0f, 1f)] private float edgeSoftness = 0.6f;
         [SerializeField] private Vector3 projectionDirection = new(0.2f, -1f, 0.2f);
-        [SerializeField, Range(0f, 1f)] private float shadowMinimum;
         [SerializeField, Range(0f, 1f)] private float shadowStrength = 0.773f;
-        [SerializeField, Range(0f, 45f)] private float divergenceAngle = 10f;
-        [SerializeField, Range(1f, 5f)] private float power = 3.5f;
         [Tooltip("Flattens the cloud shadow into this many brightness bands for the pixel look. Zero keeps the smooth gradient.")]
         [SerializeField, Range(0, 8)] private int shadowSteps = 4;
 
@@ -231,20 +231,21 @@ namespace PixelPipeline.Runtime
         public float Scale => scale;
         public float WorldHeight => worldHeight;
         public float Speed => speed;
-        public float Contrast => contrast;
-        public float Threshold => threshold;
-        public float CoverageInfluence => coverageInfluence;
+        public float EdgeSoftness => edgeSoftness;
         public Vector3 ProjectionDirection => projectionDirection;
-        public float ShadowMinimum => shadowMinimum;
         public float ShadowStrength => shadowStrength;
-        public float DivergenceAngle => divergenceAngle;
-        public float Power => power;
         public int ShadowSteps => shadowSteps;
+
+        /// <summary>Share of the sky that is covered, 0 to 1, at a weather's cloud coverage.</summary>
+        public float EvaluateCover(float weatherCoverage)
+        {
+            return Mathf.InverseLerp(clearCoverage, overcastCoverage, weatherCoverage);
+        }
 
         internal void Validate()
         {
             scale = Mathf.Max(0.001f, scale);
-            contrast = Mathf.Max(0.01f, contrast);
+            overcastCoverage = Mathf.Max(clearCoverage + 0.01f, overcastCoverage);
             speed = Mathf.Max(0f, speed);
             shadowSteps = Mathf.Clamp(shadowSteps, 0, 8);
         }
@@ -258,15 +259,15 @@ namespace PixelPipeline.Runtime
         [Tooltip("Shaft colour. It is multiplied by the sun's own colour, so shafts warm up towards sunset.")]
         [SerializeField, ColorUsage(false, true)] private Color color = new(1f, 0.9f, 0.72f);
         [Tooltip("Overall brightness, before the weather's God Ray multiplier.")]
-        [SerializeField, Range(0f, 2f)] private float intensity = 0.8f;
+        [SerializeField, Range(0f, 2f)] private float intensity = 0.45f;
 
         [Header("Gaps")]
         [Tooltip("How wide the patch of sky is that a gap is judged against, in metres. A point is a gap when it is clear but this area around it is clouded, so open sky and solid cloud both give no shafts.")]
         [SerializeField, Min(0.5f)] private float gapSize = 7f;
         [Tooltip("How much clearer than its surroundings a point has to be to cast a shaft. Raise it to keep only the clearest holes.")]
-        [SerializeField, Range(0f, 1f)] private float gapThreshold = 0.12f;
+        [SerializeField, Range(0f, 1f)] private float gapThreshold = 0.3f;
         [Tooltip("Range above the threshold over which a shaft fades in.")]
-        [SerializeField, Range(0.01f, 1f)] private float gapSoftness = 0.25f;
+        [SerializeField, Range(0.01f, 1f)] private float gapSoftness = 0.5f;
 
         [Header("Volume")]
         [Tooltip("World height where the shafts begin. They end at the shared Ground Height.")]
