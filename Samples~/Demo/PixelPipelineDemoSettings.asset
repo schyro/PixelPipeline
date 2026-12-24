@@ -22,12 +22,8 @@ MonoBehaviour:
   lineAlpha: 1
   creaseBrighten: 0.4
   creaseAlpha: 0.8
-  kernelRadius: 0.54
+  lineWidth: 1
   depthThreshold: 0.15
-  grazingAngleStart: 0.3
-  grazingDepthScale: 3
-  creaseDepthLow: 0.01
-  creaseDepthHigh: 0.08
   creaseNormalLow: 0.04
   creaseNormalHigh: 0.25
   enableLightBands: 1

@@ -770,18 +770,9 @@ namespace PixelPipeline.Runtime
         {
             private static readonly int OutlineTextureId = Shader.PropertyToID("_OutlineTexture");
             private static readonly int PixelPanOffsetId = Shader.PropertyToID("_PixelPanOffset");
-            private static readonly int LineDarkenId = Shader.PropertyToID("_LineDarken");
-            private static readonly int LineAlphaId = Shader.PropertyToID("_LineAlpha");
-            private static readonly int CreaseBrightenId = Shader.PropertyToID("_CreaseBrighten");
-            private static readonly int CreaseAlphaId = Shader.PropertyToID("_CreaseAlpha");
-            private static readonly int KernelRadiusId = Shader.PropertyToID("_KernelRadius");
-            private static readonly int DepthThresholdId = Shader.PropertyToID("_DepthThreshold");
-            private static readonly int GrazingAngleStartId = Shader.PropertyToID("_GrazingAngleStart");
-            private static readonly int GrazingDepthScaleId = Shader.PropertyToID("_GrazingDepthScale");
-            private static readonly int CreaseDepthLowId = Shader.PropertyToID("_CreaseDepthLow");
-            private static readonly int CreaseDepthHighId = Shader.PropertyToID("_CreaseDepthHigh");
-            private static readonly int CreaseNormalLowId = Shader.PropertyToID("_CreaseNormalLow");
-            private static readonly int CreaseNormalHighId = Shader.PropertyToID("_CreaseNormalHigh");
+            private static readonly int SilhouetteLineId = Shader.PropertyToID("_SilhouetteLine");
+            private static readonly int CreaseLineId = Shader.PropertyToID("_CreaseLine");
+            private static readonly int OutlineDetectionId = Shader.PropertyToID("_OutlineDetection");
             private static readonly int GodRayColorId = Shader.PropertyToID("_GodRayColor");
             private static readonly int GodRaySunDirectionId = Shader.PropertyToID("_GodRaySunDirection");
             private static readonly int GodRayVolumeId = Shader.PropertyToID("_GodRayVolume");
@@ -995,18 +986,13 @@ namespace PixelPipeline.Runtime
 
             private void ApplyOutlineProperties()
             {
-                _outlineMaterial.SetFloat(LineDarkenId, _settings.LineDarken);
-                _outlineMaterial.SetFloat(LineAlphaId, _settings.LineAlpha);
-                _outlineMaterial.SetFloat(CreaseBrightenId, _settings.CreaseBrighten);
-                _outlineMaterial.SetFloat(CreaseAlphaId, _settings.CreaseAlpha);
-                _outlineMaterial.SetFloat(KernelRadiusId, _settings.KernelRadius);
-                _outlineMaterial.SetFloat(DepthThresholdId, _settings.DepthThreshold);
-                _outlineMaterial.SetFloat(GrazingAngleStartId, _settings.GrazingAngleStart);
-                _outlineMaterial.SetFloat(GrazingDepthScaleId, _settings.GrazingDepthScale);
-                _outlineMaterial.SetFloat(CreaseDepthLowId, _settings.CreaseDepthLow);
-                _outlineMaterial.SetFloat(CreaseDepthHighId, _settings.CreaseDepthHigh);
-                _outlineMaterial.SetFloat(CreaseNormalLowId, _settings.CreaseNormalLow);
-                _outlineMaterial.SetFloat(CreaseNormalHighId, _settings.CreaseNormalHigh);
+                _outlineMaterial.SetVector(SilhouetteLineId, new Vector4(_settings.LineDarken, _settings.LineAlpha));
+                _outlineMaterial.SetVector(CreaseLineId, new Vector4(1f + _settings.CreaseBrighten, _settings.CreaseAlpha));
+                _outlineMaterial.SetVector(OutlineDetectionId, new Vector4(
+                    _settings.LineWidth,
+                    _settings.DepthThreshold,
+                    _settings.CreaseNormalLow,
+                    _settings.CreaseNormalHigh));
             }
 
             private static void AddBlitPass(

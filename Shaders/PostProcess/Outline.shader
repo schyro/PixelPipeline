@@ -1,3 +1,5 @@
+// Draws two kinds of line from depth and normals: a dark one where the scene breaks off behind a
+// nearer surface, and a bright one along edges where a surface turns.
 Shader "Hidden/PixelPipeline/Outline"
 {
     SubShader
@@ -16,134 +18,114 @@ Shader "Hidden/PixelPipeline/Outline"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
 
-            float _LineDarken;
-            float _LineAlpha;
-            float _CreaseBrighten;
-            float _CreaseAlpha;
-            float _KernelRadius;
-            float _DepthThreshold;
-            float _GrazingAngleStart;
-            float _GrazingDepthScale;
-            float _CreaseDepthLow;
-            float _CreaseDepthHigh;
-            float _CreaseNormalLow;
-            float _CreaseNormalHigh;
+            // x: brightness, y: opacity.
+            float2 _SilhouetteLine;
+            float2 _CreaseLine;
+            // x: reach in pixels, y: smallest gap in metres, zw: turn at which a crease appears and is full.
+            float4 _OutlineDetection;
 
-            // Grass and foliage write this impossible normal into DepthNormals to opt out of outlines.
-            // It is tested on the raw texture value, which SampleSceneNormals returns unchanged here.
-            float IsOutlineExcluded(float3 encodedNormal)
-            {
-                return encodedNormal.r > 0.98 &&
-                       abs(encodedNormal.g) < 0.02 &&
-                       encodedNormal.b > 0.98;
-            }
+            // Past this slope a surface is seen edge-on and its normal says little about its depth.
+            #define MAXIMUM_SLOPE 6.0
 
-            float GetEyeDepth(float rawDepth)
+            struct Surface
             {
-                return unity_OrthoParams.w > 0.5
+                float depth;
+                // Depth covered per metre across the view and per metre up it, either way.
+                float2 slope;
+                float3 normal;
+                // Grass and foliage write a mark instead of a normal to stay out of the outline.
+                bool ignored;
+            };
+
+            Surface ReadSurface(int2 pixel)
+            {
+                pixel = clamp(pixel, 0, int2(_BlitTexture_TexelSize.zw) - 1);
+                float2 uv = (pixel + 0.5) * _BlitTexture_TexelSize.xy;
+
+                Surface surface;
+                float rawDepth = SampleSceneDepth(uv);
+                surface.depth = unity_OrthoParams.w > 0.5
                     ? LinearDepthToEyeDepth(rawDepth)
                     : LinearEyeDepth(rawDepth, _ZBufferParams);
+
+                float3 encoded = SampleSceneNormals(uv);
+                surface.ignored = all(abs(encoded - float3(1.0, 0.0, 1.0)) < 0.02);
+                surface.normal = SafeNormalize(encoded);
+                float3 normalVS = mul((float3x3)UNITY_MATRIX_V, surface.normal);
+                surface.slope = min(abs(normalVS.xy) / max(normalVS.z, 0.01), MAXIMUM_SLOPE);
+                return surface;
+            }
+
+            // How much farther a lies than b beyond what their slopes account for. Two samples of
+            // one connected surface can differ by no more than the steeper slope covers between
+            // them, so a floor running away from the camera has no gaps however flat the view is.
+            float GapBehind(Surface a, Surface b, float2 stepMetres)
+            {
+                float explained = max(dot(a.slope, stepMetres), dot(b.slope, stepMetres));
+                return a.depth - b.depth - explained;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 uv = input.texcoord;
-                float2 texelStep = _BlitTexture_TexelSize.xy * _KernelRadius;
-                static const int2 offsets[9] =
-                {
-                    int2(-1, -1), int2(0, -1), int2(1, -1),
-                    int2(-1,  0), int2(0,  0), int2(1,  0),
-                    int2(-1,  1), int2(0,  1), int2(1,  1)
-                };
+                int2 pixel = int2(input.texcoord * _BlitTexture_TexelSize.zw);
+                Surface centre = ReadSurface(pixel);
+                if (centre.ignored)
+                    return 0.0;
 
-                float depths[9];
-                float3 normals[9];
-                float2 sampleUvs[9];
-                float excluded[9];
+                int reach = max(1, (int)round(_OutlineDetection.x));
+                float viewHeight = unity_OrthoParams.w > 0.5
+                    ? unity_OrthoParams.y * 2.0
+                    : centre.depth * 2.0 / abs(UNITY_MATRIX_P._m11);
+                float metresPerPixel = viewHeight * _BlitTexture_TexelSize.y;
 
-                // The centre decides whether the pixel can carry a line at all, so an excluded pixel
-                // (a large share of the screen under grass and foliage) skips the other 16 taps.
-                float3 centreEncodedNormal = SampleSceneNormals(saturate(uv));
-                if (IsOutlineExcluded(centreEncodedNormal) > 0.5)
-                    return half4(0.0, 0.0, 0.0, 0.0);
+                int2 nearestPixel = pixel;
+                float nearestDepth = centre.depth;
+                float widestGap = 0.0;
+                float turn = 0.0;
 
+                // The eight neighbours as four pairs facing each other across the centre.
+                static const int2 directions[4] = { int2(1, 0), int2(0, 1), int2(1, 1), int2(1, -1) };
                 [unroll]
-                for (int index = 0; index < 9; index++)
+                for (int i = 0; i < 4; i++)
                 {
-                    sampleUvs[index] = saturate(uv + float2(offsets[index]) * texelStep);
-                    float3 encodedNormal = index == 4 ? centreEncodedNormal : SampleSceneNormals(sampleUvs[index]);
-                    depths[index] = GetEyeDepth(SampleSceneDepth(sampleUvs[index]));
-                    normals[index] = normalize(encodedNormal);
-                    excluded[index] = IsOutlineExcluded(encodedNormal);
-                }
-
-                float3 centerNormal = normals[4];
-                float3 viewNormal = mul((float3x3)UNITY_MATRIX_V, centerNormal);
-                float grazing = 1.0 - abs(viewNormal.z);
-                float grazingRange = max(0.0001, 1.0 - _GrazingAngleStart);
-                float grazingWeight = saturate((grazing - _GrazingAngleStart) / grazingRange);
-                float silhouetteThreshold = _DepthThreshold * (1.0 + grazingWeight * _GrazingDepthScale);
-
-                bool hasSilhouette = false;
-                int closestIndex = 4;
-                float closestDepth = depths[4];
-                static const int neighbors[8] = { 0, 1, 2, 3, 5, 6, 7, 8 };
-
-                [unroll]
-                for (int neighbor = 0; neighbor < 8; neighbor++)
-                {
-                    int index = neighbors[neighbor];
-                    if (excluded[index] > 0.5)
-                        continue;
-
-                    if (depths[4] - depths[index] > silhouetteThreshold)
-                        hasSilhouette = true;
-
-                    if (depths[index] < closestDepth)
+                    float3 bend = 0.0;
+                    [unroll]
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        closestDepth = depths[index];
-                        closestIndex = index;
+                        int2 offset = directions[i] * (side * reach);
+                        Surface neighbour = ReadSurface(pixel + offset);
+                        if (neighbour.ignored)
+                            continue;
+
+                        float2 stepMetres = abs(float2(offset)) * metresPerPixel;
+                        float gap = GapBehind(centre, neighbour, stepMetres);
+                        widestGap = max(widestGap, gap);
+                        if (neighbour.depth < nearestDepth)
+                        {
+                            nearestDepth = neighbour.depth;
+                            nearestPixel = pixel + offset;
+                        }
+
+                        // Only a neighbour on the same surface says anything about how it turns.
+                        if (max(gap, GapBehind(neighbour, centre, stepMetres)) < _OutlineDetection.y)
+                            bend += neighbour.normal - centre.normal;
                     }
+
+                    // On an even curve the two sides cancel out; at an edge one of them is left over.
+                    if (i < 2)
+                        turn = max(turn, 0.5 * dot(bend, bend));
                 }
 
-                float cardinalDepthDifference =
-                    abs(depths[1] - depths[4]) +
-                    abs(depths[3] - depths[4]) +
-                    abs(depths[5] - depths[4]) +
-                    abs(depths[7] - depths[4]);
-                float silhouetteSuppression = smoothstep(
-                    _CreaseDepthLow,
-                    _CreaseDepthHigh,
-                    cardinalDepthDifference);
-
-                float topDifference = excluded[1] > 0.5 ? 0.0 : 1.0 - dot(centerNormal, normals[1]);
-                float leftDifference = excluded[3] > 0.5 ? 0.0 : 1.0 - dot(centerNormal, normals[3]);
-                float rightDifference = excluded[5] > 0.5 ? 0.0 : 1.0 - dot(centerNormal, normals[5]);
-                float bottomDifference = excluded[7] > 0.5 ? 0.0 : 1.0 - dot(centerNormal, normals[7]);
-                float directionalContrast = max(
-                    abs(topDifference - bottomDifference),
-                    abs(leftDifference - rightDifference));
-                float creaseWeight = smoothstep(
-                    _CreaseNormalLow,
-                    _CreaseNormalHigh,
-                    directionalContrast) * (1.0 - silhouetteSuppression);
-
-                if (hasSilhouette)
+                if (widestGap > _OutlineDetection.y)
                 {
-                    float3 neighborColor = SAMPLE_TEXTURE2D(
-                        _BlitTexture,
-                        sampler_LinearClamp,
-                        sampleUvs[closestIndex]).rgb;
-                    return half4(neighborColor * _LineDarken, _LineAlpha);
+                    nearestPixel = clamp(nearestPixel, 0, int2(_BlitTexture_TexelSize.zw) - 1);
+                    half3 nearest = LOAD_TEXTURE2D(_BlitTexture, nearestPixel).rgb;
+                    return half4(nearest * _SilhouetteLine.x, _SilhouetteLine.y);
                 }
 
-                if (creaseWeight > 0.0)
-                {
-                    float3 centerColor = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, uv).rgb;
-                    return half4(centerColor * (1.0 + _CreaseBrighten), creaseWeight * _CreaseAlpha);
-                }
-
-                return half4(0.0, 0.0, 0.0, 0.0);
+                half crease = smoothstep(_OutlineDetection.z, _OutlineDetection.w, turn);
+                half3 own = LOAD_TEXTURE2D(_BlitTexture, pixel).rgb;
+                return half4(own * _CreaseLine.x, crease * _CreaseLine.y);
             }
             ENDHLSL
         }

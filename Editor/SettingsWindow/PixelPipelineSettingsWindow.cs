@@ -43,9 +43,8 @@ namespace PixelPipeline.Editor
                 Description = "Dark silhouette lines where depth jumps, and light crease lines where surfaces fold.",
                 Properties = new[]
                 {
-                    "enableOutline", "lineDarken", "lineAlpha", "creaseBrighten", "creaseAlpha", "kernelRadius",
-                    "depthThreshold", "grazingAngleStart", "grazingDepthScale", "creaseDepthLow", "creaseDepthHigh",
-                    "creaseNormalLow", "creaseNormalHigh"
+                    "enableOutline", "lineDarken", "lineAlpha", "creaseBrighten", "creaseAlpha", "lineWidth",
+                    "depthThreshold", "creaseNormalLow", "creaseNormalHigh"
                 }
             },
             new()

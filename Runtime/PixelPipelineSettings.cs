@@ -30,12 +30,10 @@ namespace PixelPipeline.Runtime
         [SerializeField, Range(0f, 1f)] private float lineAlpha = 1f;
         [SerializeField, Range(0f, 1f)] private float creaseBrighten = 0.4f;
         [SerializeField, Range(0f, 1f)] private float creaseAlpha = 0.8f;
-        [SerializeField, Range(0.5f, 4f)] private float kernelRadius = 0.54f;
+        [Tooltip("How far a line reaches, in internal pixels.")]
+        [SerializeField, Range(1, 4)] private int lineWidth = 1;
+        [Tooltip("How far one surface has to lie behind another, in metres, before a dark line separates them. Depth that comes from a surface merely sloping away does not count.")]
         [SerializeField, Min(0.0001f)] private float depthThreshold = 0.15f;
-        [SerializeField, Range(0f, 0.99f)] private float grazingAngleStart = 0.3f;
-        [SerializeField, Range(0f, 4f)] private float grazingDepthScale = 3f;
-        [SerializeField, Min(0f)] private float creaseDepthLow = 0.01f;
-        [SerializeField, Min(0.0001f)] private float creaseDepthHigh = 0.08f;
         [SerializeField, Min(0f)] private float creaseNormalLow = 0.04f;
         [SerializeField, Min(0.0001f)] private float creaseNormalHigh = 0.25f;
 
@@ -85,12 +83,8 @@ namespace PixelPipeline.Runtime
         public float LineAlpha => lineAlpha;
         public float CreaseBrighten => creaseBrighten;
         public float CreaseAlpha => creaseAlpha;
-        public float KernelRadius => kernelRadius;
+        public int LineWidth => lineWidth;
         public float DepthThreshold => depthThreshold;
-        public float GrazingAngleStart => grazingAngleStart;
-        public float GrazingDepthScale => grazingDepthScale;
-        public float CreaseDepthLow => creaseDepthLow;
-        public float CreaseDepthHigh => creaseDepthHigh;
         public float CreaseNormalLow => creaseNormalLow;
         public float CreaseNormalHigh => creaseNormalHigh;
 
@@ -223,7 +217,7 @@ namespace PixelPipeline.Runtime
             internalHeight = Mathf.Max(64, internalHeight);
             shadowSteps = Mathf.Clamp(shadowSteps, 1, 4);
             lightBands = Mathf.Clamp(lightBands, 1, 6);
-            creaseDepthHigh = Mathf.Max(creaseDepthLow + 0.0001f, creaseDepthHigh);
+            lineWidth = Mathf.Clamp(lineWidth, 1, 4);
             creaseNormalHigh = Mathf.Max(creaseNormalLow + 0.0001f, creaseNormalHigh);
         }
     }
