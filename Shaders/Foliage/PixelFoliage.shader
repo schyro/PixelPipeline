@@ -14,27 +14,24 @@ Shader "PixelPipeline/Foliage"
 
         [Header(Colour)]
         _BaseColor ("Base Color", Color) = (0.36, 0.55, 0.25, 1)
-        _Color2 ("Patch Color 2", Color) = (0.45, 0.63, 0.27, 1)
-        [NoScaleOffset] _Noise2 ("Patch Noise 2", 2D) = "white" {}
-        _Noise2Scale ("Noise 2 World Scale", Range(0, 1)) = 0.12
-        _Noise2Threshold ("Noise 2 Threshold", Range(0, 1)) = 0.55
-        _Color3 ("Patch Color 3", Color) = (0.26, 0.42, 0.2, 1)
-        [NoScaleOffset] _Noise3 ("Patch Noise 3", 2D) = "white" {}
-        _Noise3Scale ("Noise 3 World Scale", Range(0, 1)) = 0.08
-        _Noise3Threshold ("Noise 3 Threshold", Range(0, 1)) = 0.6
+        _PatchColor1 ("Patch 1 Color", Color) = (0.45, 0.63, 0.27, 1)
+        _PatchSize1 ("Patch 1 Size (m)", Range(0.1, 30)) = 1.6
+        _PatchAmount1 ("Patch 1 Amount", Range(0, 1)) = 0.4
+        _PatchColor2 ("Patch 2 Color", Color) = (0.26, 0.42, 0.2, 1)
+        _PatchSize2 ("Patch 2 Size (m)", Range(0.1, 30)) = 2.2
+        _PatchAmount2 ("Patch 2 Amount", Range(0, 1)) = 0.25
         _ColorVariation ("Per-Card Variation", Range(0, 0.3)) = 0.06
 
         [Header(Lighting)]
-        _Cuts ("Light Bands", Range(1, 8)) = 3
+        [IntRange] _LightBands ("Light Bands", Range(1, 8)) = 3
         _Wrap ("Wrap", Range(-1, 1)) = 0.2
-        _Steepness ("Steepness", Range(0.5, 4)) = 1.2
+        _LightGain ("Light Gain", Range(0.5, 4)) = 1.2
         _InnerDarkness ("Inner Darkness", Range(0, 1)) = 0.45
         _ShadowSampleOffset ("Shadow Sample Offset (m)", Range(0, 1)) = 0.2
 
         [Header(Wind)]
-        [NoScaleOffset] _WindNoise ("Wind Noise", 2D) = "gray" {}
-        _WindNoiseScale ("Wind Noise Scale", Range(0, 0.5)) = 0.07
-        _WindNoiseSpeed ("Wind Noise Speed", Range(0, 0.5)) = 0.05
+        _GustSize ("Gust Size (m)", Range(0.5, 30)) = 6
+        _GustSpeed ("Gust Speed (m per s)", Range(0, 10)) = 2.5
         _WindSway ("Wind Sway (m)", Range(0, 0.5)) = 0.08
         _FlutterStrength ("Flutter Strength", Range(0, 0.2)) = 0.025
         _FlutterSpeed ("Flutter Speed", Range(0, 10)) = 3.5
@@ -71,7 +68,7 @@ Shader "PixelPipeline/Foliage"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
 
             #include "Packages/com.schyro.pixel-pipeline/Shaders/Foliage/PixelFoliageCommon.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -82,11 +79,10 @@ Shader "PixelPipeline/Foliage"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                float3 centreWS : TEXCOORD1;
-                float3 normalWS : TEXCOORD2;
-                // x: per-card random, y: canopy occlusion, z: fog factor.
-                float3 cardData : TEXCOORD3;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
+                // A card is one leaf cluster with one colour and one light value, worked out from its
+                // centre, so patches, bands, and shadows break the crown between cards, never inside one.
+                nointerpolation half3 color : TEXCOORD1;
+                nointerpolation half fogFactor : TEXCOORD2;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -94,65 +90,49 @@ Shader "PixelPipeline/Foliage"
             {
                 Varyings output;
                 UNITY_SETUP_INSTANCE_ID(input);
-                UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 FoliageVertex foliage = PixelFoliageExpand(input);
                 output.positionCS = TransformWorldToHClip(foliage.positionWS);
                 output.uv = foliage.uv;
-                output.centreWS = foliage.centreWS;
-                output.normalWS = foliage.normalWS;
-                output.cardData = float3(foliage.seed, foliage.occlusion, ComputeFogFactor(output.positionCS.z));
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
+
+                // Height shifts the pattern, so a patch does not run down the crown as a column.
+                half3 albedo = PixelNaturePatchColor(
+                    foliage.centreWS.xz + foliage.centreWS.y * 0.37,
+                    _BaseColor.rgb,
+                    _PatchColor1.rgb, _PatchSize1, _PatchAmount1,
+                    _PatchColor2.rgb, _PatchSize2, _PatchAmount2);
+                albedo *= 1.0h + half(foliage.seed * 2.0 - 1.0) * _ColorVariation;
+
+                half3 normalWS = half3(normalize(foliage.normalWS));
+                Light sun = GetMainLight();
+                half sunlight = saturate((dot(normalWS, sun.direction) + _Wrap) / (1.0h + _Wrap) * _LightGain);
+                half bands = max(1.0h, round(_LightBands));
+                sunlight = saturate(ceil(sunlight * bands - 0.001h) / bands);
+                // Read just outside the canopy surface, clear of the crown's own shadow.
+                half shadow = PixelPipelineMainLightShadow(foliage.centreWS + normalWS * _ShadowSampleOffset);
+
+                half3 light = SampleSH(normalWS) + sun.color * (sunlight * shadow);
+                light += PixelPipelineAdditionalLights(
+                    foliage.centreWS,
+                    PixelPipelineScreenUV(TransformWorldToHClip(foliage.centreWS)),
+                    normalWS,
+                    _Wrap,
+                    bands);
+                output.color = albedo * light * lerp(1.0h - _InnerDarkness, 1.0h, foliage.occlusion);
                 return output;
             }
 
             half4 FoliageForwardFragment(Varyings input) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 half4 sprite = SAMPLE_TEXTURE2D(_LeafTexture, sampler_LeafTexture, input.uv);
                 clip(sprite.a - _Cutoff);
 
-                // Patch colours are chosen per card, from the card centre, so a card is never split
-                // between two colours and the patches read as clusters of leaves.
-                float2 patchPosition = input.centreWS.xz + input.centreWS.y * 0.37;
-                half3 albedo = _BaseColor.rgb;
-                if (SAMPLE_TEXTURE2D(_Noise2, sampler_Noise2, patchPosition * _Noise2Scale).r > _Noise2Threshold)
-                    albedo = _Color2.rgb;
-                if (SAMPLE_TEXTURE2D(_Noise3, sampler_Noise3, patchPosition * _Noise3Scale).r > _Noise3Threshold)
-                    albedo = _Color3.rgb;
-
-                half seed = input.cardData.x;
-                albedo *= 1.0h + (seed - 0.5h) * 2.0h * _ColorVariation;
-                half spriteShade = dot(sprite.rgb, half3(0.299h, 0.587h, 0.114h));
-                albedo *= lerp(1.0h, spriteShade, _TextureDetail);
-
-                half3 normalWS = normalize(input.normalWS);
-                Light mainLight = GetMainLight();
-                // The whole card shares one shadow sample taken just outside the canopy surface, so
-                // shadows break the crown into leaf-sized clusters instead of speckling every card.
-                half shadow = PixelPipelineMainLightShadow(input.centreWS + normalWS * _ShadowSampleOffset);
-
-                half diffuse = saturate((dot(normalWS, mainLight.direction) + _Wrap) / (1.0h + _Wrap) * _Steepness);
-                half cuts = max(1.0h, round(_Cuts));
-                half banded = saturate(ceil(diffuse * cuts - 0.001h) / cuts);
-
-                half occlusion = input.cardData.y;
-                half innerShade = lerp(1.0h - _InnerDarkness, 1.0h, occlusion);
-                half3 ambient = SampleSH(normalWS) * innerShade;
-                half3 direct = mainLight.color * (banded * shadow * innerShade);
-                // From the card centre, like the shadow, so a card is never split between two tones.
-                direct += PixelPipelineAdditionalLights(
-                    input.centreWS,
-                    GetNormalizedScreenSpaceUV(input.positionCS),
-                    normalWS,
-                    _Wrap,
-                    cuts) * innerShade;
-
-                half3 color = albedo * (direct + ambient);
-                color = MixFog(color, input.cardData.z);
-                return half4(color, 1.0h);
+                half spriteShade = lerp(1.0h, Luminance(sprite.rgb), _TextureDetail);
+                return half4(MixFog(input.color * spriteShade, input.fogFactor), 1.0h);
             }
             ENDHLSL
         }

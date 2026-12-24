@@ -5,45 +5,32 @@
 
 struct GrassDepthVaryings
 {
-    float4 positionHCS : SV_POSITION;
-    float2 uv : TEXCOORD0;
-    float2 seeds : TEXCOORD1;
-    float windNoiseSample : TEXCOORD2;
-    UNITY_VERTEX_INPUT_INSTANCE_ID
+    float4 positionCS : SV_POSITION;
+    float2 spriteUV : TEXCOORD0;
 };
 
-GrassDepthVaryings GrassDepthVertex(GrassBladeAttributes input)
+GrassDepthVaryings GrassDepthVertex(GrassAttributes input)
 {
-    GrassDepthVaryings output;
     UNITY_SETUP_INSTANCE_ID(input);
-    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    GrassCard card = GrassExpandCard(input);
 
-    GrassBlade blade = GrassBladeExpand(input);
-    output.positionHCS = TransformWorldToHClip(blade.positionWS);
-    output.uv = input.uv;
-    output.seeds = blade.seeds;
-    output.windNoiseSample = blade.windNoiseSample;
+    GrassDepthVaryings output;
+    output.positionCS = TransformWorldToHClip(card.positionWS);
+    output.spriteUV = card.spriteUV;
     return output;
 }
 
-void GrassDepthClip(GrassDepthVaryings input)
+half4 GrassDepthFragment(GrassDepthVaryings input) : SV_Target
 {
-    UNITY_SETUP_INSTANCE_ID(input);
-    float2 uv = GrassBladeSpriteUV(input.uv, input.windNoiseSample);
-    clip(GrassBladeSampleSprite(input.seeds, uv).a - _Cutoff);
-}
-
-half4 GrassDepthOnlyFragment(GrassDepthVaryings input) : SV_Target
-{
-    GrassDepthClip(input);
+    GrassClip(input.spriteUV);
     return 0;
 }
 
-half4 GrassDepthNormalsFragment(GrassDepthVaryings input) : SV_Target
+// Not a normal but the mark the outline pass skips. The depth is still written, so grass hides the
+// lines of whatever stands behind it.
+half4 GrassOutlineOptOutFragment(GrassDepthVaryings input) : SV_Target
 {
-    GrassDepthClip(input);
-    // An impossible unit-normal value used by the outline pass as an opt-out marker.
-    // Grass still writes depth, so it occludes outlines belonging to geometry behind it.
+    GrassClip(input.spriteUV);
     return half4(1.0, 0.0, 1.0, 1.0);
 }
 

@@ -12,44 +12,36 @@
 //   COLOR      r: canopy occlusion, 0 deep inside to 1 on the outer shell
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.schyro.pixel-pipeline/Shaders/Nature/PixelNature.hlsl"
 
 TEXTURE2D(_LeafTexture);
 SAMPLER(sampler_LeafTexture);
-TEXTURE2D(_Noise2);
-SAMPLER(sampler_Noise2);
-TEXTURE2D(_Noise3);
-SAMPLER(sampler_Noise3);
-TEXTURE2D(_WindNoise);
-SAMPLER(sampler_WindNoise);
 
 CBUFFER_START(UnityPerMaterial)
     half4 _BaseColor;
-    half4 _Color2;
-    half4 _Color3;
-    float _Noise2Scale;
-    float _Noise2Threshold;
-    float _Noise3Scale;
-    float _Noise3Threshold;
+    half4 _PatchColor1;
+    half4 _PatchColor2;
+    float _PatchSize1;
+    float _PatchAmount1;
+    float _PatchSize2;
+    float _PatchAmount2;
     half _Cutoff;
     half _TextureDetail;
     half _ColorVariation;
     half _InnerDarkness;
-    half _Cuts;
+    half _LightBands;
     half _Wrap;
-    half _Steepness;
+    half _LightGain;
     half _ShadowSampleOffset;
     float _CardSizeScale;
     float _CardRotationJitter;
-    float _WindNoiseScale;
-    float _WindNoiseSpeed;
+    float _GustSize;
+    float _GustSpeed;
     float _WindSway;
     float _FlutterStrength;
     float _FlutterSpeed;
     half _OutlineExclude;
 CBUFFER_END
-
-float4 _PixelWindDirection;
-float _PixelWindStrength;
 
 struct FoliageAttributes
 {
@@ -71,13 +63,6 @@ struct FoliageVertex
     half occlusion;
 };
 
-float2 PixelFoliageWindDirection()
-{
-    float2 direction = _PixelWindDirection.xz;
-    float directionLength = length(direction);
-    return directionLength > 0.0001 ? direction / directionLength : float2(1.0, 0.0);
-}
-
 // View-facing card expansion. In the shadow caster the "view" is the light, so every card faces the
 // light there, which gives the canopy a solid shadow instead of a scatter of edge-on slivers.
 FoliageVertex PixelFoliageExpand(FoliageAttributes input)
@@ -89,12 +74,11 @@ FoliageVertex PixelFoliageExpand(FoliageAttributes input)
     float seed = input.cardData.z;
     float flexibility = input.cardData.w;
 
-    // Large, slow sway from the shared wind noise, so neighbouring trees lean together, plus a
-    // small per-card flutter so the canopy never moves as one rigid block.
-    float2 windDirection = PixelFoliageWindDirection();
-    float2 windUv = centreWS.xz * _WindNoiseScale - windDirection * (_Time.y * _WindNoiseSpeed * _PixelWindStrength);
-    float windNoise = SAMPLE_TEXTURE2D_LOD(_WindNoise, sampler_WindNoise, windUv, 0).r;
-    float sway = (windNoise * 1.6 - 0.3) * _WindSway * _PixelWindStrength * flexibility;
+    // The gusts that cross the grass push the crowns too, so neighbouring trees lean together, plus
+    // a small per-card flutter so the canopy never moves as one rigid block.
+    float2 windDirection = PixelNatureWindDirection();
+    float gust = PixelNatureGust(centreWS.xz, _GustSize, _GustSpeed);
+    float sway = (gust * 1.6 - 0.3) * _WindSway * _PixelWindStrength * flexibility;
     float flutterPhase = _Time.y * _FlutterSpeed * (0.75 + seed * 0.5) + seed * TWO_PI;
     float flutter = sin(flutterPhase) * _FlutterStrength * _PixelWindStrength * flexibility;
 

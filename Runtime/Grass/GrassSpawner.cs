@@ -27,7 +27,7 @@ namespace PixelPipeline.Runtime
         [SerializeField, Min(0.01f)] private float maximumHeight = 1.2f;
 
         private const int MaximumInstancesPerBatch = 1023;
-        private static readonly int TerrainNormalId = Shader.PropertyToID("_TerrainNormal");
+        private static readonly int GroundNormalId = Shader.PropertyToID("_GroundNormal");
 
         private readonly List<GrassBatch> _batches = new();
         private readonly struct GrassInstance
@@ -165,7 +165,7 @@ namespace PixelPipeline.Runtime
 
                     bounds.Expand(new Vector3(bladeWidth * 2f, maxHeight * 2f, bladeWidth * 2f));
                     MaterialPropertyBlock propertyBlock = new();
-                    propertyBlock.SetVectorArray(TerrainNormalId, normals);
+                    propertyBlock.SetVectorArray(GroundNormalId, normals);
                     _batches.Add(new GrassBatch
                     {
                         Matrices = matrices,

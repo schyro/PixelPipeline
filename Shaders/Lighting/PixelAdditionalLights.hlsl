@@ -8,9 +8,21 @@
 // Requires Lighting.hlsl and PixelShadows.hlsl to be included first, and these variants:
 //   #pragma multi_compile _ _ADDITIONAL_LIGHTS
 //   #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
-//   #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+//   #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS   (_fragment when only fragments light)
 
 #include "Packages/com.schyro.pixel-pipeline/Shaders/Lighting/PixelLighting.hlsl"
+
+// The normalized screen UV of a clip-space position, for lighting in the vertex stage, where there is
+// no fragment position to take it from. Clamped, so a root just off screen still finds a cluster.
+float2 PixelPipelineScreenUV(float4 positionCS)
+{
+    float2 screen = positionCS.xy / max(positionCS.w, 1e-4) * 0.5;
+    #if UNITY_UV_STARTS_AT_TOP
+        screen.y = -screen.y;
+    #endif
+    screen = clamp(screen + 0.5, 0.0, 0.9999);
+    return GetNormalizedScreenSpaceUV(screen * _ScreenSize.xy);
+}
 
 // wrap lets light reach around the surface, as the callers' main light does. bands is the number of
 // flat brightness steps; zero keeps the smooth ramp. visibleLightIndex is the light's index among

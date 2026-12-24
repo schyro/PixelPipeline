@@ -27,43 +27,31 @@ Material:
         m_Texture: {fileID: 2800000, guid: 9dbc17821c36edb448a9c87458a78a18, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _Noise2:
-        m_Texture: {fileID: 2800000, guid: e0b573a45cfc65d4381a6c575f58256d, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Noise3:
-        m_Texture: {fileID: 2800000, guid: c4c173d4d03b1e14a8213654b0761234, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _WindNoise:
-        m_Texture: {fileID: 2800000, guid: de3e46eec33321e4c83f734354e6a3e9, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _CardRotationJitter: 180
     - _CardSizeScale: 1
     - _ColorVariation: 0.06
     - _Cutoff: 0.5
-    - _Cuts: 3
     - _FlutterSpeed: 3.5
     - _FlutterStrength: 0.025
+    - _GustSize: 6
+    - _GustSpeed: 2.5
     - _InnerDarkness: 0.45
-    - _Noise2Scale: 0.12
-    - _Noise2Threshold: 0.55
-    - _Noise3Scale: 0.08
-    - _Noise3Threshold: 0.6
+    - _LightBands: 3
+    - _LightGain: 1.2
     - _OutlineExclude: 0
+    - _PatchAmount1: 0.4
+    - _PatchAmount2: 0.25
+    - _PatchSize1: 1.6
+    - _PatchSize2: 2.2
     - _ShadowSampleOffset: 0.2
-    - _Steepness: 1.2
     - _TextureDetail: 0.35
-    - _WindNoiseScale: 0.07
-    - _WindNoiseSpeed: 0.05
     - _WindSway: 0.08
     - _Wrap: 0.2
     m_Colors:
-    - _BaseColor: {r: 0.35999998, g: 0.54999995, b: 0.24999997, a: 1}
-    - _Color2: {r: 0.45, g: 0.63, b: 0.26999995, a: 1}
-    - _Color3: {r: 0.25999996, g: 0.41999996, b: 0.19999996, a: 1}
+    - _BaseColor: {r: 0.36, g: 0.55, b: 0.25, a: 1}
+    - _PatchColor1: {r: 0.45, g: 0.63, b: 0.27, a: 1}
+    - _PatchColor2: {r: 0.26, g: 0.42, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
