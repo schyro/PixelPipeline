@@ -106,17 +106,32 @@ namespace PixelPipeline.Runtime
         }
 
         [ContextMenu("Weather/Sunny")]
-        private void SetSunnyFromMenu() => SetWeather(PixelWeatherState.Sunny);
+        private void SetSunnyFromMenu() => SetWeatherFromMenu(PixelWeatherState.Sunny);
 
         [ContextMenu("Weather/Cloudy")]
-        private void SetCloudyFromMenu() => SetWeather(PixelWeatherState.Cloudy);
+        private void SetCloudyFromMenu() => SetWeatherFromMenu(PixelWeatherState.Cloudy);
 
         [ContextMenu("Weather/Rain")]
-        private void SetRainFromMenu() => SetWeather(PixelWeatherState.Rain);
+        private void SetRainFromMenu() => SetWeatherFromMenu(PixelWeatherState.Rain);
+
+        private void SetWeatherFromMenu(PixelWeatherState weather)
+        {
+            RecordUndo("Set Weather");
+            SetWeather(weather);
+        }
+
+        // Also what marks the scene as changed, so the new state is saved with it.
+        private void RecordUndo(string action)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Undo.RecordObject(this, action);
+#endif
+        }
 
         [ContextMenu("Reset To Profile")]
         private void ResetToProfile()
         {
+            RecordUndo("Reset To Profile");
             TakeStateFromProfile();
             InitialiseRuntimeState();
             Tick(0f, false);
