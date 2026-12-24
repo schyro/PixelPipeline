@@ -23,9 +23,11 @@ namespace PixelPipeline.Runtime
         [SerializeField, Min(0.01f)] private float minimumZoom = 3f;
         [SerializeField, Min(0.01f)] private float maximumZoom = 15f;
 
-        private static readonly Dictionary<Camera, Vector2> PanOffsets = new();
+        private static readonly Dictionary<Camera, Vector2> SnapRemainders = new();
 
-        private Vector3 _unsnappedPosition;
+        // Where the rig would be without a pixel grid, and where the grid last put it.
+        private Vector3 _smoothPosition;
+        private Vector3 _snappedPosition;
         private float _pitch;
         private float _yaw;
         private InputAction _orbitButtonAction;
@@ -57,7 +59,8 @@ namespace PixelPipeline.Runtime
             ResolveCamera();
             _pitch = fixedRotation.x;
             _yaw = fixedRotation.y;
-            _unsnappedPosition = followTarget != null ? followTarget.position : transform.position;
+            _smoothPosition = followTarget != null ? followTarget.position : transform.position;
+            _snappedPosition = transform.position;
 
             if (controlledCamera != null && !controlledCamera.orthographic)
             {
@@ -73,25 +76,51 @@ namespace PixelPipeline.Runtime
                 return;
 
             HandleInput();
+            FollowTarget();
             transform.rotation = Quaternion.Euler(_pitch, _yaw, fixedRotation.z);
+            transform.position = _smoothPosition;
+            SnapToPixelGrid();
+            _snappedPosition = transform.position;
+        }
 
-            Vector3 targetPosition = followTarget != null ? followTarget.position : _unsnappedPosition;
-            float blend = 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime);
-            _unsnappedPosition = Vector3.Lerp(_unsnappedPosition, targetPosition, blend);
+        private void FollowTarget()
+        {
+            if (followTarget != null)
+            {
+                float remaining = Mathf.Exp(-followSharpness * Time.unscaledDeltaTime);
+                _smoothPosition = followTarget.position + (_smoothPosition - followTarget.position) * remaining;
+                return;
+            }
 
-            Vector2Int resolution = settings.GetInternalResolution(controlledCamera.aspect);
-            float worldPerPixelX = controlledCamera.orthographicSize * 2f * controlledCamera.aspect / resolution.x;
-            float worldPerPixelY = controlledCamera.orthographicSize * 2f / resolution.y;
+            // Nothing to follow: whatever moved the rig since the last frame moves the camera.
+            _smoothPosition += transform.position - _snappedPosition;
+        }
 
-            Vector3 cameraSpace = controlledCamera.transform.InverseTransformPoint(_unsnappedPosition);
-            float snappedX = Mathf.Round(cameraSpace.x / worldPerPixelX) * worldPerPixelX;
-            float snappedY = Mathf.Round(cameraSpace.y / worldPerPixelY) * worldPerPixelY;
-            Vector2 error = new(cameraSpace.x - snappedX, cameraSpace.y - snappedY);
+        /// <summary>
+        /// Moves the rig so its camera sits on a grid of whole internal pixels that is fixed to the
+        /// world, and keeps what that took away for the upscale to put back. Still scenery then
+        /// covers the same pixels in every frame while the picture glides instead of stepping.
+        /// </summary>
+        private void SnapToPixelGrid()
+        {
+            Transform view = controlledCamera.transform;
+            Vector2 viewSize = new Vector2(controlledCamera.aspect, 1f) * (controlledCamera.orthographicSize * 2f);
+            Vector2 pixelSize = viewSize / settings.GetInternalResolution(controlledCamera.aspect);
 
-            transform.position = controlledCamera.transform.TransformPoint(new Vector3(snappedX, snappedY, cameraSpace.z));
-            PanOffsets[controlledCamera] = new Vector2(
-                error.x / (controlledCamera.orthographicSize * 2f * controlledCamera.aspect),
-                error.y / (controlledCamera.orthographicSize * 2f));
+            // How far along the screen's axes the camera is from the world's origin, in pixels.
+            Vector2 offGrid = new(
+                PixelsPastGrid(Vector3.Dot(view.position, view.right), pixelSize.x),
+                PixelsPastGrid(Vector3.Dot(view.position, view.up), pixelSize.y));
+
+            transform.position -= view.right * (offGrid.x * pixelSize.x) + view.up * (offGrid.y * pixelSize.y);
+            SnapRemainders[controlledCamera] = offGrid * pixelSize / viewSize;
+        }
+
+        // The signed distance to the nearest grid line, at most half a pixel.
+        private static float PixelsPastGrid(float distance, float pixelSize)
+        {
+            float pixels = distance / pixelSize;
+            return pixels - Mathf.Round(pixels);
         }
 
         private void OnDisable()
@@ -101,7 +130,7 @@ namespace PixelPipeline.Runtime
             _zoomAction?.Disable();
 
             if (controlledCamera != null)
-                PanOffsets.Remove(controlledCamera);
+                SnapRemainders.Remove(controlledCamera);
         }
 
         private void OnDestroy()
@@ -145,10 +174,11 @@ namespace PixelPipeline.Runtime
                 controlledCamera = GetComponentInChildren<Camera>();
         }
 
-        internal static Vector2 GetPanOffset(Camera camera)
+        /// <summary>What snapping took from this camera's position, as a share of its view.</summary>
+        internal static Vector2 GetSnapRemainder(Camera camera)
         {
-            return camera != null && PanOffsets.TryGetValue(camera, out Vector2 offset)
-                ? offset
+            return camera != null && SnapRemainders.TryGetValue(camera, out Vector2 remainder)
+                ? remainder
                 : Vector2.zero;
         }
     }

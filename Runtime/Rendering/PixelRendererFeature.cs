@@ -769,7 +769,7 @@ namespace PixelPipeline.Runtime
         private sealed class PixelRenderPass : ScriptableRenderPass
         {
             private static readonly int OutlineTextureId = Shader.PropertyToID("_OutlineTexture");
-            private static readonly int PixelPanOffsetId = Shader.PropertyToID("_PixelPanOffset");
+            private static readonly int PixelSnapRemainderId = Shader.PropertyToID("_PixelSnapRemainder");
             private static readonly int SilhouetteLineId = Shader.PropertyToID("_SilhouetteLine");
             private static readonly int CreaseLineId = Shader.PropertyToID("_CreaseLine");
             private static readonly int OutlineDetectionId = Shader.PropertyToID("_OutlineDetection");
@@ -894,8 +894,9 @@ namespace PixelPipeline.Runtime
                     processedColor = godRayColor;
                 }
 
-                Vector2 panOffset = PixelPerfectIsometricCamera.GetPanOffset(cameraData.camera);
-                _upscaleMaterial.SetVector(PixelPanOffsetId, new Vector4(panOffset.x, panOffset.y, 0f, 0f));
+                _upscaleMaterial.SetVector(
+                    PixelSnapRemainderId,
+                    PixelPerfectIsometricCamera.GetSnapRemainder(cameraData.camera));
 
                 if (!_nativeResolution)
                 {
